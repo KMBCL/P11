@@ -1,0 +1,30 @@
+[flake8]
+# Règles de base de flake8 (E, F, W, C90) + présence des docstrings
+# (plugin flake8-docstrings) :
+#   D100 module, D104 package (__init__.py), D101 classe,
+#   D102 méthode publique, D103 fonction publique.
+# Pas de D417 : les arguments ne sont pas documentés, les annotations de type
+# de Python suffisent. Les formats de docstring (D2xx, D4xx) ne sont pas
+# contrôlés : une docstring de classe tient en une phrase courte, c'est une
+# convention de relecture.
+select = E,F,W,C90,D100,D101,D102,D103,D104
+
+# Fichiers qui ne sont pas les nôtres ou générés (équivalent des migrations
+# Django côté Flask : Flask-Migrate/Alembic), venvs et sorties d'outils.
+exclude =
+    .git,
+    __pycache__,
+    .venv,
+    venv,
+    env,
+    build,
+    dist,
+    *.egg-info,
+    migrations,
+    instance,
+    flask_session,
+    flake8_report
+
+# Rapport HTML : `flake8 --format=html` (flake8-html).
+# Le format n'est pas imposé ici pour ne pas casser la sortie texte (terminal, IDE).
+htmldir = flake8_report
