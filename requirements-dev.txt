@@ -1,9 +1,18 @@
-# Dépendances de test, en plus de requirements.txt. Généré depuis Pipfile.lock :
-# modifier le Pipfile, puis `pipenv lock` et régénérer (voir README, « Gérer les dépendances »).
+# Dépendances de test et de qualité, en plus de requirements.txt.
+# Généré depuis Pipfile.lock (`pipenv requirements --dev-only`, sans les
+# paquets déjà présents dans requirements.txt : jinja2, markupsafe).
 -r requirements.txt
 colorama==0.4.6
+flake8==7.5.0
+flake8-docstrings==1.7.0
+flake8-html==0.4.3
 iniconfig==2.3.1
+mccabe==0.7.0
 packaging==26.4
 pluggy==1.7.0
+pycodestyle==2.15.0
+pydocstyle==6.3.0
+pyflakes==4.1.0
 pygments==2.21.0
 pytest==9.2.0
+snowballstemmer==3.2.1

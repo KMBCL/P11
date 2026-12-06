@@ -1,3 +1,8 @@
+"""Test de démarrage : le projet se lance et la page d'authentification répond.
+
+Nommé ``test_00_*`` pour être exécuté en premier (ordre alphabétique de
+pytest). Avec ``pytest -x``, la suite s'arrête si le projet ne démarre pas.
+"""
 import os
 import socket
 import subprocess
@@ -19,6 +24,7 @@ def _free_port():
 
 
 def test_flask_run_login_page_returns_200():
+    """Lance ``flask run`` et vérifie que la page d'accueil répond 200."""
     port = _free_port()
     url = f"http://127.0.0.1:{port}/"
     env = {**os.environ, "FLASK_APP": "server.py"}

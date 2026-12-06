@@ -107,4 +107,15 @@ d'avoir une base de données tant qu'elle n'est pas nécessaire :
 Le framework de tests est [pytest](https://docs.pytest.org/) (installé avec `--dev` / `requirements-dev.txt`).
 Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou `python -m pytest` dans un venv activé).
 
+### Qualité du code : flake8
+
+[flake8](https://flake8.pycqa.org/) est configuré dans `.flake8`, avec le plugin `flake8-docstrings` :
+docstring obligatoire pour les modules, les packages (`__init__.py` compris), les classes (une phrase courte),
+les méthodes et les fonctions. Les arguments ne sont pas documentés : les annotations de type suffisent.
+Les fichiers qui ne sont pas les nôtres (venvs, migrations, sorties d'outils) sont exclus.
+
+* Rapport dans le terminal : `python -m pipenv run flake8`
+* Rapport HTML (plugin `flake8-html`) : `python -m pipenv run flake8 --format=html`,
+  puis ouvrir `flake8_report/index.html` (dossier ignoré par git).
+
 Il faut aussi mesurer la couverture avec le module [coverage](https://coverage.readthedocs.io/) (pas encore installé).

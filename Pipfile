@@ -8,6 +8,9 @@ flask = "*"
 
 [dev-packages]
 pytest = "*"
+flake8 = "*"
+flake8-docstrings = "*"
+flake8-html = "*"
 
 [requires]
 python_version = "3.14"
