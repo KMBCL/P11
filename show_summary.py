@@ -1,7 +1,10 @@
 """Affichage du récapitulatif d'un club après son login."""
-from flask import flash, redirect, render_template, request, url_for
+from flask import render_template, request
 
 from email_validation import is_valid_email
+from redirection_errors import redirect_to_index_with_error
+
+INVALID_EMAIL_MESSAGE = "Invalid email address."
 
 
 def show_summary(clubs, competitions):
@@ -12,12 +15,10 @@ def show_summary(clubs, competitions):
     """
     email = request.form.get("email", "")
     if not is_valid_email(email):
-        flash("Invalid email address.")
-        return redirect(url_for("index"))
+        return redirect_to_index_with_error(INVALID_EMAIL_MESSAGE)
     matching_clubs = [club for club in clubs if club["email"] == email]
     if not matching_clubs:
-        flash("Invalid email address.")
-        return redirect(url_for("index"))
+        return redirect_to_index_with_error(INVALID_EMAIL_MESSAGE)
     return render_template(
         "welcome.html", club=matching_clubs[0], competitions=competitions
     )
