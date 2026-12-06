@@ -1,11 +1,7 @@
 import json
 from flask import Flask, render_template, request, redirect, flash, url_for
-
-
-def loadClubs():
-    with open("clubs.json") as c:
-        listOfClubs = json.load(c)["clubs"]
-        return listOfClubs
+from load_clubs import load_clubs
+from show_summary import show_summary
 
 
 def loadCompetitions():
@@ -18,7 +14,7 @@ app = Flask(__name__)
 app.secret_key = "something_special"
 
 competitions = loadCompetitions()
-clubs = loadClubs()
+clubs = load_clubs()
 
 
 @app.route("/")
@@ -28,13 +24,7 @@ def index():
 
 @app.route("/showSummary", methods=["POST"])
 def showSummary():
-    matching_clubs = [club for club in clubs if club["email"] == request.form["email"]]
-    if not matching_clubs:
-        flash("Invalid email address.")
-        return redirect(url_for("index"))
-    return render_template(
-        "welcome.html", club=matching_clubs[0], competitions=competitions
-    )
+    return show_summary(clubs, competitions)
 
 
 @app.route("/book/<competition>/<club>")
