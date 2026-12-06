@@ -1,0 +1,9 @@
+# Dépendances de test, en plus de requirements.txt. Généré depuis Pipfile.lock :
+# modifier le Pipfile, puis `pipenv lock` et régénérer (voir README, « Gérer les dépendances »).
+-r requirements.txt
+colorama==0.4.6
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+pygments==2.21.0
+pytest==9.2.0
