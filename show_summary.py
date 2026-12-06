@@ -14,10 +14,8 @@ def show_summary(clubs, competitions):
     ou inconnu, renvoie à l'accueil avec un message d'erreur.
     """
     email = request.form.get("email", "")
-    if not is_valid_email(email):
-        return redirect_to_index_with_error(INVALID_EMAIL_MESSAGE)
     matching_clubs = [club for club in clubs if club["email"] == email]
-    if not matching_clubs:
+    if not is_valid_email(email) or not matching_clubs:
         return redirect_to_index_with_error(INVALID_EMAIL_MESSAGE)
     return render_template(
         "welcome.html", club=matching_clubs[0], competitions=competitions
