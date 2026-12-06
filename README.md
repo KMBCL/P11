@@ -1,51 +1,121 @@
 # gudlift-registration
 
-1. Why
+## 1. Pourquoi
 
+Ce projet est une preuve de concept (POC) d'une version légère de notre plateforme de réservation de compétitions.
+L'objectif est de rester le plus simple possible et d'itérer à partir des retours des utilisateurs.
 
-    This is a proof of concept (POC) project to show a light-weight version of our competition booking platform. The aim is the keep things as light as possible, and use feedback from the users to iterate.
+## 2. Technologies
 
-2. Getting Started
+* **Python 3.14** (testé avec 3.14.7). Les autres versions ne sont pas validées pour ce projet.
+* **[Flask](https://flask.palletsprojects.com/)** 3.1.x : micro-framework web. Contrairement à Django, on n'ajoute que ce dont on a besoin.
+* **[Pipenv](https://pipenv.pypa.io/)** : gestion de l'environnement virtuel et des dépendances.
+  `Pipfile` liste les dépendances directes, `Pipfile.lock` fige toutes les versions (dépendances transitives incluses)
+  pour une installation reproductible.
 
-    This project uses the following technologies:
+Dépendances installées (voir `Pipfile.lock` pour la référence exacte) :
+Flask 3.1.3, Werkzeug 3.1.9, Jinja2 3.1.6, MarkupSafe 3.0.4, itsdangerous 2.2.0, click 8.5.1, blinker 1.9.0.
 
-    * Python v3.x+
+## 3. Installation et lancement
 
-    * [Flask](https://flask.palletsprojects.com/en/1.1.x/)
+Les commandes sont données pour **PowerShell (Windows)**, avec l'équivalent Linux/macOS quand il diffère.
+Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 
-        Whereas Django does a lot of things for us out of the box, Flask allows us to add only what we need. 
-     
+### Méthode recommandée : Pipenv
 
-    * [Virtual environment](https://virtualenv.pypa.io/en/stable/installation.html)
+1. Installer pipenv (une seule fois, hors environnement virtuel) :
 
-        This ensures you'll be able to install the correct packages without interfering with Python on your machine.
+   ```
+   python -m pip install --user pipenv
+   ```
 
-        Before you begin, please ensure you have this installed globally. 
+2. Créer l'environnement et installer exactement les versions du `Pipfile.lock` :
 
+   ```
+   python -m pipenv sync --dev
+   ```
 
-3. Installation
+   (`--dev` installe aussi les outils de test, dont pytest. Sans `--dev`, seules les dépendances de l'application sont installées.)
 
-    - After cloning, change into the directory and type <code>virtualenv .</code>. This will then set up a a virtual python environment within that directory.
+   Si Python 3.14 n'est pas le Python par défaut : `python -m pipenv --python 3.14 sync --dev`
+   (sous Windows, `py -3.14 -m pipenv sync --dev`).
 
-    - Next, type <code>source bin/activate</code>. You should see that your command prompt has changed to the name of the folder. This means that you can install packages in here without affecting affecting files outside. To deactivate, type <code>deactivate</code>
+3. Indiquer à Flask le fichier de l'application, puis lancer le serveur :
 
-    - Rather than hunting around for the packages you need, you can install in one step. Type <code>pip install -r requirements.txt</code>. This will install all the packages listed in the respective file. If you install a package, make sure others know by updating the requirements.txt file. An easy way to do this is <code>pip freeze > requirements.txt</code>
+   PowerShell :
+   ```
+   $env:FLASK_APP = "server.py"
+   python -m pipenv run flask run
+   ```
 
-    - Flask requires that you set an environmental variable to the python file. However you do that, you'll want to set the file to be <code>server.py</code>. Check [here](https://flask.palletsprojects.com/en/1.1.x/quickstart/#a-minimal-application) for more details
+   Linux / macOS :
+   ```
+   export FLASK_APP=server.py
+   python -m pipenv run flask run
+   ```
 
-    - You should now be ready to test the application. In the directory, type either <code>flask run</code> or <code>python -m flask run</code>. The app should respond with an address you should be able to go to using your browser.
+   (`pipenv shell` ouvre un shell dans l'environnement ; `flask run` s'y lance alors directement.)
 
-4. Current Setup
+4. Ouvrir l'adresse affichée dans le terminal, par défaut <http://127.0.0.1:5000>.
+   Pour se connecter, utiliser un email de `clubs.json` (par exemple `john@simplylift.co`).
+   Arrêt du serveur : `Ctrl+C`.
 
-    The app is powered by [JSON files](https://www.tutorialspoint.com/json/json_quick_guide.htm). This is to get around having a DB until we actually need one. The main ones are:
-     
-    * competitions.json - list of competitions
-    * clubs.json - list of clubs with relevant information. You can look here to see what email addresses the app will accept for login.
+### Alternative sans pipenv : venv + pip
 
-5. Testing
+```
+py -3.14 -m venv .venv          # Linux/macOS : python3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1    # Linux/macOS : source .venv/bin/activate
+python -m pip install -r requirements-dev.txt   # ou requirements.txt seul, sans les outils de test
+$env:FLASK_APP = "server.py"    # Linux/macOS : export FLASK_APP=server.py
+python -m flask run
+```
 
-    You are free to use whatever testing framework you like-the main thing is that you can show what tests you are using.
+`requirements.txt` (application) et `requirements-dev.txt` (application + tests) sont générés depuis `Pipfile.lock` ;
+ils contiennent les mêmes versions.
+`deactivate` quitte l'environnement virtuel.
 
-    We also like to show how well we're testing, so there's a module called 
-    [coverage](https://coverage.readthedocs.io/en/coverage-5.1/) you should add to your project.
+### Gérer les dépendances
 
+* Ajouter une dépendance : `python -m pipenv install <paquet>` (met à jour `Pipfile` et `Pipfile.lock`).
+* Mettre à jour les versions : `python -m pipenv update`.
+* Ajouter une dépendance de test : `python -m pipenv install --dev <paquet>`.
+* Régénérer les fichiers pip après tout changement du lock :
+  `python -m pipenv requirements > requirements.txt`, puis `python -m pipenv requirements --dev-only`
+  pour obtenir les lignes à reporter dans `requirements-dev.txt` (qui garde sa première ligne `-r requirements.txt`).
+
+### Si une commande ne fonctionne plus (dérive des outils)
+
+Les commandes de ce README ont été validées en décembre 2026. Si un outil a changé :
+
+* Consulter la documentation : [Flask](https://flask.palletsprojects.com/), [Pipenv](https://pipenv.pypa.io/),
+  [venv](https://docs.python.org/3/library/venv.html).
+* Principe à retenir, indépendant des outils : (1) créer un environnement virtuel Python 3.14,
+  (2) y installer les versions de `Pipfile.lock` / `requirements.txt`,
+  (3) définir `FLASK_APP=server.py`, (4) lancer `flask run` depuis ce dossier.
+* Le point d'entrée est l'objet `app` de `server.py` ; l'application n'a pas d'autre configuration.
+
+## 4. Fonctionnement actuel
+
+L'application s'appuie sur des [fichiers JSON](https://www.tutorialspoint.com/json/json_quick_guide.htm) pour éviter
+d'avoir une base de données tant qu'elle n'est pas nécessaire :
+
+* `competitions.json` : liste des compétitions.
+* `clubs.json` : liste des clubs et leurs informations. On y trouve les emails acceptés pour la connexion.
+
+## 5. Tests
+
+Le framework de tests est [pytest](https://docs.pytest.org/) (installé avec `--dev` / `requirements-dev.txt`).
+Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou `python -m pytest` dans un venv activé).
+
+### Qualité du code : flake8
+
+[flake8](https://flake8.pycqa.org/) est configuré dans `.flake8`, avec le plugin `flake8-docstrings` :
+docstring obligatoire pour les modules, les packages (`__init__.py` compris), les classes (une phrase courte),
+les méthodes et les fonctions. Les arguments ne sont pas documentés : les annotations de type suffisent.
+Les fichiers qui ne sont pas les nôtres (venvs, migrations, sorties d'outils) sont exclus.
+
+* Rapport dans le terminal : `python -m pipenv run flake8`
+* Rapport HTML (plugin `flake8-html`) : `python -m pipenv run flake8 --format=html`,
+  puis ouvrir `flake8_report/index.html` (dossier ignoré par git).
+
+Il faut aussi mesurer la couverture avec le module [coverage](https://coverage.readthedocs.io/) (pas encore installé).
