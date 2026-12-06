@@ -18,9 +18,37 @@ STARTUP_TIMEOUT = 15  # seconds
 
 
 def _free_port():
+    """Retourne un port TCP libre sur la machine locale."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+def _wait_for_status(server, url):
+    """Interroge ``url`` jusqu'à une réponse et retourne son code HTTP.
+
+    Retourne None si le serveur s'arrête ou si le délai est dépassé.
+    """
+    deadline = time.monotonic() + STARTUP_TIMEOUT
+    while time.monotonic() < deadline:
+        if server.poll() is not None:
+            return None  # server exited: no point waiting
+        try:
+            with urllib.request.urlopen(url, timeout=2) as response:
+                return response.status
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            time.sleep(0.2)
+    return None
+
+
+def _stop_server(server):
+    """Arrête le processus serveur, de force s'il ne répond pas."""
+    server.terminate()
+    try:
+        server.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        server.kill()
+        server.wait()
 
 
 def test_flask_run_login_page_returns_200():
@@ -39,23 +67,9 @@ def test_flask_run_login_page_returns_200():
             stderr=subprocess.STDOUT,
         )
         try:
-            status = None
-            deadline = time.monotonic() + STARTUP_TIMEOUT
-            while time.monotonic() < deadline and status is None:
-                if server.poll() is not None:
-                    break  # server exited: no point waiting
-                try:
-                    with urllib.request.urlopen(url, timeout=2) as response:
-                        status = response.status
-                except (urllib.error.URLError, ConnectionError, TimeoutError):
-                    time.sleep(0.2)
+            status = _wait_for_status(server, url)
         finally:
-            server.terminate()
-            try:
-                server.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                server.kill()
-                server.wait()
+            _stop_server(server)
             log.seek(0)
             server_output = log.read()
 
