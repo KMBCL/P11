@@ -43,6 +43,7 @@ def book(competition, club):
 
 @app.route("/purchasePlaces", methods=["POST"])
 def purchasePlaces():
+    """Route de réservation : délègue à ``purchase_places``."""
     return purchase_places(clubs, competitions)
 
 
