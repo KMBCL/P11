@@ -46,6 +46,25 @@ def has_enough_points(club: dict, places_required: int) -> bool:
     return subtract(club["points"], places_required) is not None
 
 
+def update_purchased_data(
+    clubs: list[dict],
+    competitions: list[dict],
+    club: dict,
+    competition: dict,
+    places_required: int,
+    remaining_places: int,
+):
+    """Met à jour les données après une réservation et les sauvegarde.
+
+    Les places de la compétition passent à ``remaining_places`` et le club
+    perd un point par place demandée. Les deux fichiers JSON sont réécrits.
+    """
+    competition["numberOfPlaces"] = remaining_places
+    club["points"] = subtract(club["points"], places_required)
+    save_clubs(clubs)
+    save_competitions(competitions)
+
+
 def purchase_places(clubs: list[dict], competitions: list[dict]):
     """Réserve les places demandées par un club pour une compétition."""
     competition = find_competition(competitions, request.form["competition"])
@@ -64,9 +83,14 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     if remaining_places is None:
         return redirect_to_index_with_error(NOT_ENOUGH_PLACES_MESSAGE)
 
-    competition["numberOfPlaces"] = remaining_places
-    club["points"] = subtract(club["points"], placesRequired)
-    save_clubs(clubs)
-    save_competitions(competitions)
+    update_purchased_data(
+        clubs,
+        competitions,
+        club,
+        competition,
+        placesRequired,
+        remaining_places,
+    )
+
     flash("Great-booking complete!")
     return render_template("welcome.html", club=club, competitions=competitions)
