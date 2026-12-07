@@ -1,20 +1,13 @@
-import json
 from flask import Flask, render_template, redirect, flash, url_for
 from clubs import load_clubs
+from competitions import load_competitions
 from purchase_places import purchase_places
 from show_summary import show_summary
-
-
-def loadCompetitions():
-    with open("competitions.json") as comps:
-        listOfCompetitions = json.load(comps)["competitions"]
-        return listOfCompetitions
-
 
 app = Flask(__name__)
 app.secret_key = "something_special"
 
-competitions = loadCompetitions()
+competitions = load_competitions()
 clubs = load_clubs()
 
 
