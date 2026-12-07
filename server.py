@@ -1,19 +1,13 @@
-import json
-from flask import Flask, render_template, request, redirect, flash, url_for
-from load_clubs import load_clubs
+from flask import Flask, render_template, redirect, flash, url_for
+from clubs import load_clubs
+from competitions import load_competitions
+from purchase_places import purchase_places
 from show_summary import show_summary
-
-
-def loadCompetitions():
-    with open("competitions.json") as comps:
-        listOfCompetitions = json.load(comps)["competitions"]
-        return listOfCompetitions
-
 
 app = Flask(__name__)
 app.secret_key = "something_special"
 
-competitions = loadCompetitions()
+competitions = load_competitions()
 clubs = load_clubs()
 
 
@@ -42,14 +36,8 @@ def book(competition, club):
 
 @app.route("/purchasePlaces", methods=["POST"])
 def purchasePlaces():
-    competition = [c for c in competitions if c["name"] == request.form["competition"]][
-        0
-    ]
-    club = [c for c in clubs if c["name"] == request.form["club"]][0]
-    placesRequired = int(request.form["places"])
-    competition["numberOfPlaces"] = int(competition["numberOfPlaces"]) - placesRequired
-    flash("Great-booking complete!")
-    return render_template("welcome.html", club=club, competitions=competitions)
+    """Route de réservation : délègue à ``purchase_places``."""
+    return purchase_places(clubs, competitions)
 
 
 # TODO: Add route for points display
