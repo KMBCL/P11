@@ -1,6 +1,7 @@
 """Tests de show_summary : login d'un club par son email."""
 from helpers import create_test_app
 from show_summary import show_summary
+from werkzeug.test import TestResponse
 
 CLUBS = [{"name": "Club A", "email": "a@example.com", "points": "10"}]
 COMPETITIONS = [
@@ -9,7 +10,7 @@ COMPETITIONS = [
 ERROR_MESSAGE = "Invalid email address."
 
 
-def _submit_email(email, follow_redirects=True):
+def _submit_email(email: str, follow_redirects: bool = True):
     """Soumet ``email`` à une route qui appelle ``show_summary``."""
     app = create_test_app()
 
@@ -25,7 +26,7 @@ def _submit_email(email, follow_redirects=True):
     )
 
 
-def _assert_redirected_to_index_with_error(response):
+def _assert_redirected_to_index_with_error(response: TestResponse):
     """Vérifie la redirection vers l'accueil avec le message d'erreur."""
     assert response.request.path == "/"
     assert response.status_code == 200

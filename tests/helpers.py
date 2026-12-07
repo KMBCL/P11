@@ -28,7 +28,7 @@ def create_test_app():
         return ""
 
     @app.route("/book/<competition>/<club>")
-    def book(competition, club):
+    def book(competition: str, club: str):
         """Route factice, nécessaire aux liens de ``welcome.html``."""
         return ""
 

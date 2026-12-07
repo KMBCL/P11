@@ -7,7 +7,7 @@ from load_clubs import load_clubs
 CLUBS_FILE = Path(__file__).resolve().parent.parent / "clubs.json"
 
 
-def test_load_clubs_returns_clubs_of_given_json_file(tmp_path):
+def test_load_clubs_returns_clubs_of_given_json_file(tmp_path: Path):
     """Les clubs chargés sont exactement ceux du fichier JSON fourni."""
     clubs = [
         {"name": "Club A", "email": "a@example.com", "points": "10"},

@@ -7,7 +7,7 @@ from redirection_errors import redirect_to_index_with_error
 INVALID_EMAIL_MESSAGE = "Invalid email address."
 
 
-def show_summary(clubs, competitions):
+def show_summary(clubs: list[dict], competitions: list[dict]):
     """Affiche le récapitulatif du club correspondant à l'email saisi.
 
     Le format de l'email est vérifié côté serveur. Si l'email est invalide

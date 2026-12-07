@@ -2,11 +2,13 @@
 import importlib
 from pathlib import Path
 
+import pytest
+
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
 def test_server_show_summary_route_unknown_email_redirects_to_index(
-    monkeypatch,
+    monkeypatch: pytest.MonkeyPatch,
 ):
     """La vraie application renvoie à l'accueil avec l'erreur.
 
