@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from load_clubs import load_clubs
+from clubs import load_clubs
 
 CLUBS_FILE = Path(__file__).resolve().parent.parent / "clubs.json"
 

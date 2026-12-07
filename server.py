@@ -1,6 +1,6 @@
 import json
 from flask import Flask, render_template, redirect, flash, url_for
-from load_clubs import load_clubs
+from clubs import load_clubs
 from purchase_places import purchase_places
 from show_summary import show_summary
 
