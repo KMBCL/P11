@@ -3,6 +3,7 @@
 from flask import flash, render_template, request
 
 from clubs import save_clubs
+from competitions import save_competitions
 from redirection_errors import redirect_to_index_with_error
 
 UNKNOWN_CLUB_MESSAGE = "Unknown club."
@@ -66,5 +67,6 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     competition["numberOfPlaces"] = remaining_places
     club["points"] = subtract(club["points"], placesRequired)
     save_clubs(clubs)
+    save_competitions(competitions)
     flash("Great-booking complete!")
     return render_template("welcome.html", club=club, competitions=competitions)
