@@ -24,7 +24,7 @@ def _free_port():
         return sock.getsockname()[1]
 
 
-def _wait_for_status(server, url):
+def _wait_for_status(server: subprocess.Popen, url: str):
     """Interroge ``url`` jusqu'à une réponse et retourne son code HTTP.
 
     Retourne None si le serveur s'arrête ou si le délai est dépassé.
@@ -41,7 +41,7 @@ def _wait_for_status(server, url):
     return None
 
 
-def _stop_server(server):
+def _stop_server(server: subprocess.Popen):
     """Arrête le processus serveur, de force s'il ne répond pas."""
     server.terminate()
     try:
