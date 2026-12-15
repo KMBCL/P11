@@ -75,22 +75,29 @@ def server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     sys.modules.pop("server", None)
 
 
-def test_purchase_deducts_points_from_club_in_json(
-    server: ModuleType, tmp_path: Path
+@pytest.mark.parametrize(
+    ("places", "checked_club", "expected_points"),
+    [
+        pytest.param(3, "Club A", 7, id="deducts_points_from_club"),
+        pytest.param(3, "Club B", 5, id="other_clubs_unchanged"),
+        pytest.param(11, "Club A", 10, id="more_places_than_points_refused"),
+    ],
+)
+def test_purchase_by_club_a_sets_club_points_in_json(
+    server: ModuleType,
+    tmp_path: Path,
+    places: int,
+    checked_club: str,
+    expected_points: int,
 ):
-    """Réserver 3 places retire 3 points au club dans ``clubs.json``."""
-    _purchase(server, "Club A", 3)
+    """Points dans ``clubs.json`` après une commande du Club A (10 points).
 
-    assert _points_in_json(tmp_path, "Club A") == 7
+    3 places retirent 3 points au club, sans toucher aux autres clubs ;
+    11 places dépassent ses points : refus, points intacts.
+    """
+    _purchase(server, "Club A", places)
 
-
-def test_purchase_leaves_other_clubs_points_unchanged_in_json(
-    server: ModuleType, tmp_path: Path
-):
-    """Les points des autres clubs ne bougent pas dans ``clubs.json``."""
-    _purchase(server, "Club A", 3)
-
-    assert _points_in_json(tmp_path, "Club B") == 5
+    assert _points_in_json(tmp_path, checked_club) == expected_points
 
 
 def test_purchase_deducts_places_from_competition_in_json(
@@ -102,36 +109,21 @@ def test_purchase_deducts_places_from_competition_in_json(
     assert _places_in_json(tmp_path) == 22
 
 
-def test_purchase_more_places_than_points_keeps_club_points_in_json(
-    server: ModuleType, tmp_path: Path
+@pytest.mark.parametrize(
+    ("club", "places"),
+    [
+        pytest.param("Club A", 11, id="more_places_than_points"),
+        pytest.param("Club Zero", 1, id="zero_points"),
+    ],
+)
+def test_purchase_without_enough_points_keeps_competition_places(
+    server: ModuleType, tmp_path: Path, club: str, places: int
 ):
-    """Une demande de 11 places avec 10 points est refusée : points intacts."""
-    _purchase(server, "Club A", 11)
+    """Plus de places que de points (11 pour 10, ou 1 pour 0) : refus.
 
-    assert _points_in_json(tmp_path, "Club A") == 10
-
-
-def test_purchase_more_places_than_points_keeps_competition_places(
-    server: ModuleType, tmp_path: Path
-):
-    """Une demande de 11 places avec 10 points est refusée : places intactes.
-
-    Vérifié en mémoire et dans ``competitions.json``.
+    Places intactes, vérifiées en mémoire et dans ``competitions.json``.
     """
-    _purchase(server, "Club A", 11)
-
-    assert int(server.competitions[0]["numberOfPlaces"]) == 25
-    assert _places_in_json(tmp_path) == 25
-
-
-def test_purchase_with_zero_points_keeps_competition_places(
-    server: ModuleType, tmp_path: Path
-):
-    """Un club sans point ne peut rien réserver : places intactes.
-
-    Vérifié en mémoire et dans ``competitions.json``.
-    """
-    _purchase(server, "Club Zero", 1)
+    _purchase(server, club, places)
 
     assert int(server.competitions[0]["numberOfPlaces"]) == 25
     assert _places_in_json(tmp_path) == 25
@@ -154,20 +146,39 @@ def test_purchase_writes_booking_in_bookings_json(
     assert "ordered_at" in booking
 
 
-def test_purchase_more_than_12_places_at_once_redirects_with_order_limit(
-    server: ModuleType,
+@pytest.mark.parametrize(
+    ("club", "places", "message"),
+    [
+        pytest.param(
+            "Club A", 0, "Please order at least one place.", id="zero_places"
+        ),
+        pytest.param(
+            "Club A",
+            -1,
+            "Please order at least one place.",
+            id="negative_places",
+        ),
+        pytest.param(
+            "Club Rich",
+            13,
+            "Limit of 12 places per order exceeded.",
+            id="more_than_12_places_at_once",
+        ),
+    ],
+)
+def test_refused_order_redirects_to_index_with_message(
+    server: ModuleType, club: str, places: int, message: str
 ):
-    """Plus de 12 places en une commande : refus, message de limite.
+    """Commande refusée : retour à l'accueil avec le message du refus.
 
-    Le club a assez de points et la compétition assez de places : seule la
-    limite par commande s'applique.
+    Moins d'une place (0 ou négatif) : il faut au moins une place. Plus de
+    12 places en une commande : le Club Rich a assez de points et la
+    compétition assez de places, seule la limite par commande s'applique.
     """
-    response = _purchase(server, "Club Rich", 13, follow_redirects=True)
+    response = _purchase(server, club, places, follow_redirects=True)
 
     assert response.request.path == "/"
-    assert "Limit of 12 places per order exceeded." in response.get_data(
-        as_text=True
-    )
+    assert message in response.get_data(as_text=True)
 
 
 def test_purchase_beyond_12_cumulated_places_redirects_with_total_limit(
@@ -187,48 +198,24 @@ def test_purchase_beyond_12_cumulated_places_redirects_with_total_limit(
     ) in response.get_data(as_text=True)
 
 
-def test_purchase_zero_places_redirects_with_minimum_order_error(
+@pytest.mark.parametrize(
+    ("club", "places", "initial_points"),
+    [
+        pytest.param("Club A", -1, 10, id="negative_places"),
+        pytest.param("Club Rich", 13, 30, id="over_order_limit"),
+    ],
+)
+def test_refused_order_writes_nothing(
     server: ModuleType,
+    tmp_path: Path,
+    club: str,
+    places: int,
+    initial_points: int,
 ):
-    """Une commande de 0 place est refusée : il faut au moins une place."""
-    response = _purchase(server, "Club A", 0, follow_redirects=True)
+    """Commande refusée : points, places et réservations intacts."""
+    _purchase(server, club, places)
 
-    assert response.request.path == "/"
-    assert "Please order at least one place." in response.get_data(
-        as_text=True
-    )
-
-
-def test_purchase_negative_places_redirects_with_minimum_order_error(
-    server: ModuleType,
-):
-    """Une commande négative est refusée : il faut au moins une place."""
-    response = _purchase(server, "Club A", -1, follow_redirects=True)
-
-    assert response.request.path == "/"
-    assert "Please order at least one place." in response.get_data(
-        as_text=True
-    )
-
-
-def test_purchase_negative_places_writes_nothing(
-    server: ModuleType, tmp_path: Path
-):
-    """Commande négative refusée : points, places et réservations intacts."""
-    _purchase(server, "Club A", -1)
-
-    assert _points_in_json(tmp_path, "Club A") == 10
-    assert _places_in_json(tmp_path) == 25
-    assert _bookings_in_json(tmp_path) == []
-
-
-def test_purchase_over_order_limit_writes_nothing(
-    server: ModuleType, tmp_path: Path
-):
-    """Plus de 12 places refusées : points, places et réservations intacts."""
-    _purchase(server, "Club Rich", 13)
-
-    assert _points_in_json(tmp_path, "Club Rich") == 30
+    assert _points_in_json(tmp_path, club) == initial_points
     assert _places_in_json(tmp_path) == 25
     assert _bookings_in_json(tmp_path) == []
 
