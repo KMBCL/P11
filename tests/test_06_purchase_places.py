@@ -62,6 +62,7 @@ def server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Fournir ``server`` importé à neuf, sur des JSON temporaires isolés."""
     _write_json(tmp_path / "clubs.json", "clubs", CLUBS)
     _write_json(tmp_path / "competitions.json", "competitions", COMPETITIONS)
+    _write_json(tmp_path / "bookings.json", "bookings", [])
     monkeypatch.chdir(tmp_path)
     sys.modules.pop("server", None)
     module = importlib.import_module("server")
