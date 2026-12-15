@@ -154,5 +154,5 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
         remaining_places,
     )
 
-    flash("Great-booking complete!")
+    flash(f"Great-booking complete! You booked {placesRequired} place(s).")
     return render_template("welcome.html", club=club, competitions=competitions)
