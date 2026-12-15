@@ -13,6 +13,8 @@ from types import ModuleType
 
 import pytest
 
+from purchase_places import MAX_CLUB_COMPETITION_PLACES
+
 CLUBS = [
     {"name": "Club A", "email": "a@example.com", "points": 10},
     {"name": "Club B", "email": "b@example.com", "points": 5},
@@ -354,6 +356,16 @@ def test_booking_form_is_reached_with_get(server: ModuleType):
     assert 'name="club"' in page
     assert 'name="competition"' in page
     assert 'name="places"' in page
+
+
+def test_booking_form_limits_places_to_max_per_order(server: ModuleType):
+    """Le champ places du formulaire de réservation est borné par la règle
+    de réservation : ``max`` vaut ``MAX_CLUB_COMPETITION_PLACES`` (12).
+    """
+    response = server.app.test_client().get("/book/Compet 1/Club A")
+
+    page = response.get_data(as_text=True)
+    assert f'max="{MAX_CLUB_COMPETITION_PLACES}"' in page
 
 
 def test_purchase_for_past_competition_shows_welcome_page_with_message(
