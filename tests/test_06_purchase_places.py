@@ -199,40 +199,43 @@ def test_purchase_beyond_12_cumulated_places_redirects_with_total_limit(
 
 
 @pytest.mark.parametrize(
-    ("club", "places", "initial_points"),
+    (
+        "club",
+        "previous_orders",
+        "places",
+        "expected_points",
+        "expected_places",
+        "expected_bookings",
+    ),
     [
-        pytest.param("Club A", -1, 10, id="negative_places"),
-        pytest.param("Club Rich", 13, 30, id="over_order_limit"),
+        pytest.param("Club A", (), -1, 10, 25, 0, id="negative_places"),
+        pytest.param("Club Rich", (), 13, 30, 25, 0, id="over_order_limit"),
+        pytest.param("Club Rich", (12,), 1, 18, 13, 1, id="over_total_limit"),
     ],
 )
 def test_refused_order_writes_nothing(
     server: ModuleType,
     tmp_path: Path,
     club: str,
+    previous_orders: tuple[int, ...],
     places: int,
-    initial_points: int,
+    expected_points: int,
+    expected_places: int,
+    expected_bookings: int,
 ):
-    """Commande refusée : points, places et réservations intacts."""
+    """Commande refusée : points, places et réservations inchangés.
+
+    Les JSON restent dans l'état laissé par les commandes acceptées avant
+    (``previous_orders``) : initial sans commande préalable, sinon après la
+    commande de 12 places pour la limite du total.
+    """
+    for previous_places in previous_orders:
+        _purchase(server, club, previous_places)
     _purchase(server, club, places)
 
-    assert _points_in_json(tmp_path, club) == initial_points
-    assert _places_in_json(tmp_path) == 25
-    assert _bookings_in_json(tmp_path) == []
-
-
-def test_purchase_over_total_limit_writes_nothing(
-    server: ModuleType, tmp_path: Path
-):
-    """12 places commandées puis 1 refusée : seule la 1re commande compte.
-
-    Les JSON restent à l'état laissé par la commande de 12 places.
-    """
-    _purchase(server, "Club Rich", 12)
-    _purchase(server, "Club Rich", 1)
-
-    assert _points_in_json(tmp_path, "Club Rich") == 18
-    assert _places_in_json(tmp_path) == 13
-    assert len(_bookings_in_json(tmp_path)) == 1
+    assert _points_in_json(tmp_path, club) == expected_points
+    assert _places_in_json(tmp_path) == expected_places
+    assert len(_bookings_in_json(tmp_path)) == expected_bookings
 
 
 def test_purchase_12_places_at_once_is_accepted(
