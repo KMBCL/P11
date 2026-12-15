@@ -15,6 +15,7 @@ UNKNOWN_CLUB_MESSAGE = "Unknown club."
 UNKNOWN_COMPETITION_MESSAGE = "Unknown competition."
 NOT_ENOUGH_PLACES_MESSAGE = "Not enough places."
 NOT_ENOUGH_POINTS_MESSAGE = "Not enough points."
+MINIMUM_ORDER_MESSAGE = "Please order at least one place."
 ORDER_LIMIT_MESSAGE = (
     f"Limit of {MAX_CLUB_COMPETITION_PLACES} places per order exceeded."
 )
@@ -106,10 +107,14 @@ def update_purchased_data(
 def purchase_places(clubs: list[dict], competitions: list[dict]):
     """Réserve les places demandées par un club pour une compétition.
 
-    La limite par commande est contrôlée en premier, sans lire de JSON ;
-    le total déjà commandé (lu dans ``bookings.json``) en dernier.
+    La commande (au moins une place, au plus la limite) est contrôlée en
+    premier, sans lire de JSON ; le total déjà commandé (lu dans
+    ``bookings.json``) en dernier.
     """
     placesRequired = int(request.form["places"])
+    if placesRequired <= 0:
+        return redirect_to_index_with_error(MINIMUM_ORDER_MESSAGE)
+
     if placesRequired > MAX_CLUB_COMPETITION_PLACES:
         return redirect_to_index_with_error(ORDER_LIMIT_MESSAGE)
 
