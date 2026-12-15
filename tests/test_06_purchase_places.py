@@ -1,4 +1,5 @@
-"""Tests de la réservation (/purchasePlaces) : points et places en JSON.
+"""Tests de la réservation (/book puis /purchasePlaces) : points et places
+en JSON, redirection vers la page welcome du club.
 
 Règle : une réservation = une place = un point. Les données sont isolées :
 chaque test travaille sur des copies temporaires des fichiers JSON.
@@ -19,7 +20,12 @@ CLUBS = [
     {"name": "Club Rich", "email": "r@example.com", "points": 30},
 ]
 COMPETITIONS = [
-    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 25}
+    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 25},
+    {
+        "name": "Small Compet",
+        "date": "2030-01-01 10:00:00",
+        "numberOfPlaces": 2,
+    },
 ]
 
 
@@ -52,12 +58,19 @@ def _bookings_in_json(tmp_path: Path):
 
 
 def _purchase(
-    server: ModuleType, club: str, places: int, follow_redirects=False
+    server: ModuleType,
+    club: str,
+    places: int,
+    follow_redirects=False,
+    competition="Compet 1",
 ):
-    """Soumet une réservation de ``places`` places pour ``club``."""
+    """Soumet une réservation de ``places`` places pour ``club``.
+
+    La compétition est ``Compet 1`` par défaut.
+    """
     return server.app.test_client().post(
         "/purchasePlaces",
-        data={"club": club, "competition": "Compet 1", "places": places},
+        data={"club": club, "competition": competition, "places": places},
         follow_redirects=follow_redirects,
     )
 
@@ -147,51 +160,100 @@ def test_purchase_writes_booking_in_bookings_json(
 
 
 @pytest.mark.parametrize(
-    ("club", "places", "message"),
+    ("club", "competition", "places", "message"),
     [
         pytest.param(
-            "Club A", 0, "Please order at least one place.", id="zero_places"
+            "Club A",
+            "Compet 1",
+            0,
+            "Please order at least one place.",
+            id="zero_places",
         ),
         pytest.param(
             "Club A",
+            "Compet 1",
             -1,
             "Please order at least one place.",
             id="negative_places",
         ),
         pytest.param(
             "Club Rich",
+            "Compet 1",
             13,
             "Limit of 12 places per order exceeded.",
             id="more_than_12_places_at_once",
         ),
+        pytest.param(
+            "Club A",
+            "Unknown Compet",
+            1,
+            "Unknown competition.",
+            id="unknown_competition",
+        ),
+        pytest.param(
+            "Club A",
+            "Compet 1",
+            11,
+            "Not enough points.",
+            id="not_enough_points",
+        ),
+        pytest.param(
+            "Club A",
+            "Small Compet",
+            3,
+            "Not enough places.",
+            id="not_enough_places",
+        ),
     ],
 )
-def test_refused_order_redirects_to_index_with_message(
-    server: ModuleType, club: str, places: int, message: str
+def test_refused_order_redirects_to_club_welcome_with_message(
+    server: ModuleType, club: str, competition: str, places: int, message: str
 ):
-    """Commande refusée : retour à l'accueil avec le message du refus.
+    """Commande refusée : redirection vers la page welcome du club (GET,
+    code 200) avec le message du refus.
 
     Moins d'une place (0 ou négatif) : il faut au moins une place. Plus de
     12 places en une commande : le Club Rich a assez de points et la
     compétition assez de places, seule la limite par commande s'applique.
+    Compétition inconnue. Points insuffisants : 11 places pour les 10
+    points du Club A. Places insuffisantes : 3 places pour les 2 de
+    ``Small Compet``.
     """
-    response = _purchase(server, club, places, follow_redirects=True)
+    response = _purchase(
+        server, club, places, follow_redirects=True, competition=competition
+    )
+
+    assert response.request.path == f"/welcome/{club}"
+    assert response.status_code == 200
+    assert message in response.get_data(as_text=True)
+
+
+def test_purchase_for_unknown_club_redirects_to_index_with_message(
+    server: ModuleType,
+):
+    """Club inconnu : pas de page welcome possible, redirection vers
+    l'accueil (GET, code 200) avec le message du refus.
+    """
+    response = _purchase(server, "Unknown Club", 1, follow_redirects=True)
 
     assert response.request.path == "/"
-    assert message in response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "Unknown club." in response.get_data(as_text=True)
 
 
 def test_purchase_beyond_12_cumulated_places_redirects_with_total_limit(
     server: ModuleType,
 ):
-    """12 places déjà commandées, puis 1 de plus : refus, message du total.
+    """12 places déjà commandées, puis 1 de plus : refus, redirection vers
+    la page welcome du club (GET, code 200) avec le message du total.
 
     Le message rappelle les places déjà commandées.
     """
     _purchase(server, "Club Rich", 12)
     response = _purchase(server, "Club Rich", 1, follow_redirects=True)
 
-    assert response.request.path == "/"
+    assert response.request.path == "/welcome/Club Rich"
+    assert response.status_code == 200
     assert (
         "Limit of 12 places ordered in total exceeded. "
         "Already ordered: 12."
@@ -248,16 +310,34 @@ def test_purchase_12_places_at_once_is_accepted(
 
 
 @pytest.mark.parametrize("places", range(1, 13))
-def test_accepted_order_shows_success_message_with_places(
+def test_accepted_order_redirects_to_club_welcome_with_success_message(
     server: ModuleType, places: int
 ):
-    """Commande acceptée (1 à 12 places) : le message de succès affiche le
-    nombre de places achetées.
+    """Commande acceptée (1 à 12 places) : redirection vers la page welcome
+    du club (GET, code 200), le message de succès affiche le nombre de
+    places achetées.
 
     Le Club Rich (30 points) couvre toutes les commandes jusqu'à 12 places.
     """
-    response = _purchase(server, "Club Rich", places)
+    response = _purchase(server, "Club Rich", places, follow_redirects=True)
 
+    assert response.request.path == "/welcome/Club Rich"
+    assert response.status_code == 200
     assert (
         f"Great-booking complete! You booked {places} place(s)."
     ) in response.get_data(as_text=True)
+
+
+def test_booking_form_is_reached_with_get(server: ModuleType):
+    """Le formulaire de réservation s'ouvre en GET (code 200), à l'adresse
+    ``/book/<compétition>/<club>``, avec ses champs club, compétition et
+    places.
+    """
+    response = server.app.test_client().get("/book/Compet 1/Club A")
+
+    page = response.get_data(as_text=True)
+    assert response.request.path == "/book/Compet 1/Club A"
+    assert response.status_code == 200
+    assert 'name="club"' in page
+    assert 'name="competition"' in page
+    assert 'name="places"' in page
