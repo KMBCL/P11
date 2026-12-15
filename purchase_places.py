@@ -6,7 +6,7 @@ from flask import request
 
 from bookings import load_bookings, save_bookings
 from clubs import save_clubs
-from competitions import save_competitions
+from competitions import is_past, save_competitions
 from redirection_errors import (
     redirect_to_index_with_error,
     redirect_to_welcome_with_message,
@@ -16,6 +16,7 @@ MAX_CLUB_COMPETITION_PLACES = 12
 
 UNKNOWN_CLUB_MESSAGE = "Unknown club."
 UNKNOWN_COMPETITION_MESSAGE = "Unknown competition."
+PAST_COMPETITION_MESSAGE = "This competition is over."
 NOT_ENOUGH_PLACES_MESSAGE = "Not enough places."
 NOT_ENOUGH_POINTS_MESSAGE = "Not enough points."
 MINIMUM_ORDER_MESSAGE = "Please order at least one place."
@@ -133,6 +134,11 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     if competition is None:
         return redirect_to_welcome_with_message(
             club_name, UNKNOWN_COMPETITION_MESSAGE
+        )
+
+    if is_past(competition):
+        return redirect_to_welcome_with_message(
+            club_name, PAST_COMPETITION_MESSAGE
         )
 
     club = find_club(clubs, club_name)
