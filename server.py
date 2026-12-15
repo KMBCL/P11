@@ -1,7 +1,12 @@
 from flask import Flask, render_template, redirect, flash, url_for
 from clubs import load_clubs
 from competitions import load_competitions, upcoming_competitions
-from purchase_places import UNKNOWN_CLUB_MESSAGE, find_club, purchase_places
+from purchase_places import (
+    MAX_CLUB_COMPETITION_PLACES,
+    UNKNOWN_CLUB_MESSAGE,
+    find_club,
+    purchase_places,
+)
 from redirection_errors import redirect_to_index_with_error
 from show_summary import show_summary
 
@@ -46,7 +51,10 @@ def book(competition, club):
     foundCompetition = [c for c in competitions if c["name"] == competition][0]
     if foundClub and foundCompetition:
         return render_template(
-            "booking.html", club=foundClub, competition=foundCompetition
+            "booking.html",
+            club=foundClub,
+            competition=foundCompetition,
+            max_places=MAX_CLUB_COMPETITION_PLACES,
         )
     else:
         flash("Something went wrong-please try again")
