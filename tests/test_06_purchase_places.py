@@ -16,6 +16,7 @@ CLUBS = [
     {"name": "Club A", "email": "a@example.com", "points": "10"},
     {"name": "Club B", "email": "b@example.com", "points": "5"},
     {"name": "Club Zero", "email": "z@example.com", "points": "0"},
+    {"name": "Club Rich", "email": "r@example.com", "points": "30"},
 ]
 COMPETITIONS = [
     {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": "25"}
@@ -45,11 +46,14 @@ def _places_in_json(tmp_path: Path):
     return int(competitions[0]["numberOfPlaces"])
 
 
-def _purchase(server: ModuleType, club: str, places: int):
+def _purchase(
+    server: ModuleType, club: str, places: int, follow_redirects=False
+):
     """Soumet une réservation de ``places`` places pour ``club``."""
     return server.app.test_client().post(
         "/purchasePlaces",
         data={"club": club, "competition": "Compet 1", "places": places},
+        follow_redirects=follow_redirects,
     )
 
 
@@ -142,3 +146,36 @@ def test_purchase_writes_booking_in_bookings_json(
     assert booking["competition_name"] == "Compet 1"
     assert booking["ordered_places"] == 3
     assert "ordered_at" in booking
+
+
+def test_purchase_more_than_12_places_at_once_redirects_with_order_limit(
+    server: ModuleType,
+):
+    """Plus de 12 places en une commande : refus, message de limite.
+
+    Le club a assez de points et la compétition assez de places : seule la
+    limite par commande s'applique.
+    """
+    response = _purchase(server, "Club Rich", 13, follow_redirects=True)
+
+    assert response.request.path == "/"
+    assert "Limit of 12 places per order exceeded." in response.get_data(
+        as_text=True
+    )
+
+
+def test_purchase_beyond_12_cumulated_places_redirects_with_total_limit(
+    server: ModuleType,
+):
+    """12 places déjà commandées, puis 1 de plus : refus, message du total.
+
+    Le message rappelle les places déjà commandées.
+    """
+    _purchase(server, "Club Rich", 12)
+    response = _purchase(server, "Club Rich", 1, follow_redirects=True)
+
+    assert response.request.path == "/"
+    assert (
+        "Limit of 12 places ordered in total exceeded. "
+        "Already ordered: 12."
+    ) in response.get_data(as_text=True)
