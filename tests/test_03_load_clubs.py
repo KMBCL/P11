@@ -10,8 +10,8 @@ CLUBS_FILE = Path(__file__).resolve().parent.parent / "clubs.json"
 def test_load_clubs_returns_clubs_of_given_json_file(tmp_path: Path):
     """Les clubs chargés sont exactement ceux du fichier JSON fourni."""
     clubs = [
-        {"name": "Club A", "email": "a@example.com", "points": "10"},
-        {"name": "Club B", "email": "b@example.com", "points": "5"},
+        {"name": "Club A", "email": "a@example.com", "points": 10},
+        {"name": "Club B", "email": "b@example.com", "points": 5},
     ]
     clubs_file = tmp_path / "clubs.json"
     clubs_file.write_text(json.dumps({"clubs": clubs}), encoding="utf-8")

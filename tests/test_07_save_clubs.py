@@ -8,8 +8,8 @@ import clubs
 def test_save_clubs_writes_given_clubs_to_json_file(tmp_path: Path):
     """Les clubs fournis sont écrits dans le fichier JSON, sous ``clubs``."""
     club_list = [
-        {"name": "Club A", "email": "a@example.com", "points": "10"},
-        {"name": "Club B", "email": "b@example.com", "points": "5"},
+        {"name": "Club A", "email": "a@example.com", "points": 10},
+        {"name": "Club B", "email": "b@example.com", "points": 5},
     ]
     clubs_file = tmp_path / "clubs.json"
 
