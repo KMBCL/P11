@@ -7,7 +7,8 @@ from werkzeug.test import TestResponse
 
 CLUBS = [{"name": "Club A", "email": "a@example.com", "points": 10}]
 COMPETITIONS = [
-    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 5}
+    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 5},
+    {"name": "Old Compet", "date": "2020-03-27 10:00:00", "numberOfPlaces": 5},
 ]
 ERROR_MESSAGE = "Invalid email address."
 
@@ -57,3 +58,14 @@ def test_valid_known_email_shows_welcome_page():
     assert response.status_code == 200
     assert "Welcome, a@example.com" in page
     assert ERROR_MESSAGE not in page
+
+
+def test_welcome_page_hides_past_competitions():
+    """Une compétition passée n'apparaît pas sur la page welcome.
+
+    « Passée » se juge à l'heure de la machine qui héberge le serveur :
+    ``Old Compet`` (2020) l'est, quelle que soit la date d'exécution.
+    """
+    page = _submit_email("a@example.com").get_data(as_text=True)
+
+    assert "Old Compet" not in page
