@@ -2,12 +2,15 @@
 
 from datetime import datetime
 
-from flask import flash, render_template, request
+from flask import request
 
 from bookings import load_bookings, save_bookings
 from clubs import save_clubs
 from competitions import save_competitions
-from redirection_errors import redirect_to_index_with_error
+from redirection_errors import (
+    redirect_to_index_with_error,
+    redirect_to_welcome_with_message,
+)
 
 MAX_CLUB_COMPETITION_PLACES = 12
 
@@ -110,38 +113,53 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     La commande (au moins une place, au plus la limite) est contrôlée en
     premier, sans lire de JSON ; le total déjà commandé (lu dans
     ``bookings.json``) en dernier.
+
+    Après le POST, toujours une redirection (Post/Redirect/Get) vers la page
+    welcome du club, avec le message du refus ou du succès : rafraîchir la
+    page ne renvoie pas la commande. Seul un club inconnu renvoie à
+    l'accueil.
     """
+    club_name = request.form["club"]
     placesRequired = int(request.form["places"])
     if placesRequired <= 0:
-        return redirect_to_index_with_error(MINIMUM_ORDER_MESSAGE)
+        return redirect_to_welcome_with_message(
+            club_name, MINIMUM_ORDER_MESSAGE
+        )
 
     if placesRequired > MAX_CLUB_COMPETITION_PLACES:
-        return redirect_to_index_with_error(ORDER_LIMIT_MESSAGE)
+        return redirect_to_welcome_with_message(club_name, ORDER_LIMIT_MESSAGE)
 
     competition = find_competition(competitions, request.form["competition"])
     if competition is None:
-        return redirect_to_index_with_error(UNKNOWN_COMPETITION_MESSAGE)
+        return redirect_to_welcome_with_message(
+            club_name, UNKNOWN_COMPETITION_MESSAGE
+        )
 
-    club = find_club(clubs, request.form["club"])
+    club = find_club(clubs, club_name)
     if club is None:
         return redirect_to_index_with_error(UNKNOWN_CLUB_MESSAGE)
 
     if not has_enough_points(club, placesRequired):
-        return redirect_to_index_with_error(NOT_ENOUGH_POINTS_MESSAGE)
+        return redirect_to_welcome_with_message(
+            club_name, NOT_ENOUGH_POINTS_MESSAGE
+        )
 
     remaining_places = subtract(competition["numberOfPlaces"], placesRequired)
     if remaining_places is None:
-        return redirect_to_index_with_error(NOT_ENOUGH_PLACES_MESSAGE)
+        return redirect_to_welcome_with_message(
+            club_name, NOT_ENOUGH_PLACES_MESSAGE
+        )
 
     bookings = load_bookings()
     ordered_places = club_ordered_places(
         bookings, club["name"], competition["name"]
     )
     if ordered_places + placesRequired > MAX_CLUB_COMPETITION_PLACES:
-        return redirect_to_index_with_error(
+        return redirect_to_welcome_with_message(
+            club_name,
             TOTAL_LIMIT_MESSAGE.format(
                 max=MAX_CLUB_COMPETITION_PLACES, ordered_places=ordered_places
-            )
+            ),
         )
 
     update_purchased_data(
@@ -154,5 +172,7 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
         remaining_places,
     )
 
-    flash(f"Great-booking complete! You booked {placesRequired} place(s).")
-    return render_template("welcome.html", club=club, competitions=competitions)
+    return redirect_to_welcome_with_message(
+        club_name,
+        f"Great-booking complete! You booked {placesRequired} place(s).",
+    )

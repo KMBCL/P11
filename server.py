@@ -1,7 +1,8 @@
 from flask import Flask, render_template, redirect, flash, url_for
 from clubs import load_clubs
 from competitions import load_competitions
-from purchase_places import purchase_places
+from purchase_places import UNKNOWN_CLUB_MESSAGE, find_club, purchase_places
+from redirection_errors import redirect_to_index_with_error
 from show_summary import show_summary
 
 app = Flask(__name__)
@@ -19,6 +20,20 @@ def index():
 @app.route("/showSummary", methods=["POST"])
 def showSummary():
     return show_summary(clubs, competitions)
+
+
+@app.route("/welcome/<club>")
+def welcome(club):
+    """Page welcome du club en GET, cible des redirections après un achat.
+
+    Club inconnu : retour à l'accueil avec un message d'erreur.
+    """
+    found_club = find_club(clubs, club)
+    if found_club is None:
+        return redirect_to_index_with_error(UNKNOWN_CLUB_MESSAGE)
+    return render_template(
+        "welcome.html", club=found_club, competitions=competitions
+    )
 
 
 @app.route("/book/<competition>/<club>")
