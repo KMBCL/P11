@@ -245,3 +245,19 @@ def test_purchase_12_places_at_once_is_accepted(
     _purchase(server, "Club Rich", 12)
 
     assert _bookings_in_json(tmp_path)[0]["ordered_places"] == 12
+
+
+@pytest.mark.parametrize("places", range(1, 13))
+def test_accepted_order_shows_success_message_with_places(
+    server: ModuleType, places: int
+):
+    """Commande acceptée (1 à 12 places) : le message de succès affiche le
+    nombre de places achetées.
+
+    Le Club Rich (30 points) couvre toutes les commandes jusqu'à 12 places.
+    """
+    response = _purchase(server, "Club Rich", places)
+
+    assert (
+        f"Great-booking complete! You booked {places} place(s)."
+    ) in response.get_data(as_text=True)
