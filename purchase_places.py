@@ -1,15 +1,28 @@
 """Réservation de places d'un club pour une compétition."""
 
+from datetime import datetime
+
 from flask import flash, render_template, request
 
+from bookings import load_bookings, save_bookings
 from clubs import save_clubs
 from competitions import save_competitions
 from redirection_errors import redirect_to_index_with_error
+
+MAX_CLUB_COMPETITION_PLACES = 12
 
 UNKNOWN_CLUB_MESSAGE = "Unknown club."
 UNKNOWN_COMPETITION_MESSAGE = "Unknown competition."
 NOT_ENOUGH_PLACES_MESSAGE = "Not enough places."
 NOT_ENOUGH_POINTS_MESSAGE = "Not enough points."
+MINIMUM_ORDER_MESSAGE = "Please order at least one place."
+ORDER_LIMIT_MESSAGE = (
+    f"Limit of {MAX_CLUB_COMPETITION_PLACES} places per order exceeded."
+)
+TOTAL_LIMIT_MESSAGE = (
+    "Limit of {max} places ordered in total exceeded. "
+    "Already ordered: {ordered_places}."
+)
 
 
 def find_club(clubs: list[dict], name: str) -> dict | None:
@@ -46,9 +59,25 @@ def has_enough_points(club: dict, places_required: int) -> bool:
     return subtract(club["points"], places_required) is not None
 
 
+def club_ordered_places(
+    bookings: list[dict], club_name: str, competition_name: str
+) -> int:
+    """Retourne le total des places déjà commandées par le club.
+
+    Agrège les réservations du club pour cette compétition.
+    """
+    key = (club_name, competition_name)
+    return sum(
+        booking["ordered_places"]
+        for booking in bookings
+        if (booking["club_name"], booking["competition_name"]) == key
+    )
+
+
 def update_purchased_data(
     clubs: list[dict],
     competitions: list[dict],
+    bookings: list[dict],
     club: dict,
     competition: dict,
     places_required: int,
@@ -56,17 +85,39 @@ def update_purchased_data(
 ):
     """Met à jour les données après une réservation et les sauvegarde.
 
-    Les places de la compétition passent à ``remaining_places`` et le club
-    perd un point par place demandée. Les deux fichiers JSON sont réécrits.
+    Les places de la compétition passent à ``remaining_places``, le club
+    perd un point par place demandée et la réservation est ajoutée à
+    ``bookings``. Les trois fichiers JSON sont réécrits.
     """
     competition["numberOfPlaces"] = remaining_places
     club["points"] = subtract(club["points"], places_required)
+    bookings.append(
+        {
+            "club_name": club["name"],
+            "competition_name": competition["name"],
+            "ordered_places": places_required,
+            "ordered_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    )
     save_clubs(clubs)
     save_competitions(competitions)
+    save_bookings(bookings)
 
 
 def purchase_places(clubs: list[dict], competitions: list[dict]):
-    """Réserve les places demandées par un club pour une compétition."""
+    """Réserve les places demandées par un club pour une compétition.
+
+    La commande (au moins une place, au plus la limite) est contrôlée en
+    premier, sans lire de JSON ; le total déjà commandé (lu dans
+    ``bookings.json``) en dernier.
+    """
+    placesRequired = int(request.form["places"])
+    if placesRequired <= 0:
+        return redirect_to_index_with_error(MINIMUM_ORDER_MESSAGE)
+
+    if placesRequired > MAX_CLUB_COMPETITION_PLACES:
+        return redirect_to_index_with_error(ORDER_LIMIT_MESSAGE)
+
     competition = find_competition(competitions, request.form["competition"])
     if competition is None:
         return redirect_to_index_with_error(UNKNOWN_COMPETITION_MESSAGE)
@@ -75,7 +126,6 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     if club is None:
         return redirect_to_index_with_error(UNKNOWN_CLUB_MESSAGE)
 
-    placesRequired = int(request.form["places"])
     if not has_enough_points(club, placesRequired):
         return redirect_to_index_with_error(NOT_ENOUGH_POINTS_MESSAGE)
 
@@ -83,9 +133,21 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     if remaining_places is None:
         return redirect_to_index_with_error(NOT_ENOUGH_PLACES_MESSAGE)
 
+    bookings = load_bookings()
+    ordered_places = club_ordered_places(
+        bookings, club["name"], competition["name"]
+    )
+    if ordered_places + placesRequired > MAX_CLUB_COMPETITION_PLACES:
+        return redirect_to_index_with_error(
+            TOTAL_LIMIT_MESSAGE.format(
+                max=MAX_CLUB_COMPETITION_PLACES, ordered_places=ordered_places
+            )
+        )
+
     update_purchased_data(
         clubs,
         competitions,
+        bookings,
         club,
         competition,
         placesRequired,
