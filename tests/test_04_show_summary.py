@@ -1,4 +1,6 @@
 """Tests de show_summary : login d'un club par son email."""
+import pytest
+
 from helpers import create_test_app
 from show_summary import show_summary
 from werkzeug.test import TestResponse
@@ -33,21 +35,17 @@ def _assert_redirected_to_index_with_error(response: TestResponse):
     assert ERROR_MESSAGE in response.get_data(as_text=True)
 
 
-def test_empty_email_redirects_to_index_with_error():
-    """Un email vide renvoie à l'accueil avec le message d'erreur."""
-    _assert_redirected_to_index_with_error(_submit_email(""))
-
-
-def test_invalid_email_redirects_to_index_with_error():
-    """Un email invalide renvoie à l'accueil avec le message d'erreur."""
-    _assert_redirected_to_index_with_error(_submit_email("not-an-email"))
-
-
-def test_valid_unknown_email_redirects_to_index_with_error():
-    """Un email valide mais inconnu renvoie à l'accueil avec l'erreur."""
-    response = _submit_email("unknown@example.com")
-
-    _assert_redirected_to_index_with_error(response)
+@pytest.mark.parametrize(
+    "email",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("not-an-email", id="invalid"),
+        pytest.param("unknown@example.com", id="valid_unknown"),
+    ],
+)
+def test_refused_email_redirects_to_index_with_error(email: str):
+    """Un email vide, invalide ou inconnu renvoie à l'accueil avec l'erreur."""
+    _assert_redirected_to_index_with_error(_submit_email(email))
 
 
 def test_valid_known_email_shows_welcome_page():
