@@ -19,12 +19,13 @@ def index():
 
 @app.route("/showSummary", methods=["POST"])
 def showSummary():
-    return show_summary(clubs, competitions)
+    return show_summary(clubs)
 
 
 @app.route("/welcome/<club>")
 def welcome(club):
-    """Page welcome du club en GET, cible des redirections après un achat.
+    """Page welcome du club en GET, cible des redirections après le login
+    et après un achat.
 
     Club inconnu : retour à l'accueil avec un message d'erreur. Seules les
     compétitions à venir sont affichées.
