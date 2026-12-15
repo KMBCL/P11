@@ -13,12 +13,12 @@ def test_save_competitions_writes_given_competitions_to_json_file(
         {
             "name": "Compet 1",
             "date": "2030-01-01 10:00:00",
-            "numberOfPlaces": "25",
+            "numberOfPlaces": 25,
         },
         {
             "name": "Compet 2",
             "date": "2030-02-01 14:00:00",
-            "numberOfPlaces": "10",
+            "numberOfPlaces": 10,
         },
     ]
     competitions_file = tmp_path / "competitions.json"

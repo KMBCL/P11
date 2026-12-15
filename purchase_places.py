@@ -43,9 +43,9 @@ def find_competition(competitions: list[dict], name: str) -> dict | None:
     return matching_competitions[0]
 
 
-def subtract(available: int | str, requested: int) -> int | None:
+def subtract(available: int, requested: int) -> int | None:
     """Retourne ``available - requested``, ou None si c'est négatif."""
-    remaining = int(available) - requested
+    remaining = available - requested
     if remaining < 0:
         return None
     return remaining

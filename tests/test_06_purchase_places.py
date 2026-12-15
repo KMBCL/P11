@@ -13,13 +13,13 @@ from types import ModuleType
 import pytest
 
 CLUBS = [
-    {"name": "Club A", "email": "a@example.com", "points": "10"},
-    {"name": "Club B", "email": "b@example.com", "points": "5"},
-    {"name": "Club Zero", "email": "z@example.com", "points": "0"},
-    {"name": "Club Rich", "email": "r@example.com", "points": "30"},
+    {"name": "Club A", "email": "a@example.com", "points": 10},
+    {"name": "Club B", "email": "b@example.com", "points": 5},
+    {"name": "Club Zero", "email": "z@example.com", "points": 0},
+    {"name": "Club Rich", "email": "r@example.com", "points": 30},
 ]
 COMPETITIONS = [
-    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": "25"}
+    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 25}
 ]
 
 
@@ -37,13 +37,13 @@ def _points_in_json(tmp_path: Path, club_name: str):
     """Retourne les points du club lus dans ``clubs.json``."""
     clubs = _read_json(tmp_path / "clubs.json", "clubs")
     club = next(club for club in clubs if club["name"] == club_name)
-    return int(club["points"])
+    return club["points"]
 
 
 def _places_in_json(tmp_path: Path):
     """Retourne les places de ``Compet 1`` lues dans le JSON."""
     competitions = _read_json(tmp_path / "competitions.json", "competitions")
-    return int(competitions[0]["numberOfPlaces"])
+    return competitions[0]["numberOfPlaces"]
 
 
 def _bookings_in_json(tmp_path: Path):
@@ -125,7 +125,7 @@ def test_purchase_without_enough_points_keeps_competition_places(
     """
     _purchase(server, club, places)
 
-    assert int(server.competitions[0]["numberOfPlaces"]) == 25
+    assert server.competitions[0]["numberOfPlaces"] == 25
     assert _places_in_json(tmp_path) == 25
 
 

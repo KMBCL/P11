@@ -5,9 +5,9 @@ from helpers import create_test_app
 from show_summary import show_summary
 from werkzeug.test import TestResponse
 
-CLUBS = [{"name": "Club A", "email": "a@example.com", "points": "10"}]
+CLUBS = [{"name": "Club A", "email": "a@example.com", "points": 10}]
 COMPETITIONS = [
-    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": "5"}
+    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 5}
 ]
 ERROR_MESSAGE = "Invalid email address."
 
