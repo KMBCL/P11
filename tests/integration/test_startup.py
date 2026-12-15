@@ -1,8 +1,4 @@
-"""Test de démarrage : le projet se lance et la page d'authentification répond.
-
-Nommé ``test_00_*`` pour être exécuté en premier (ordre alphabétique de
-pytest). Avec ``pytest -x``, la suite s'arrête si le projet ne démarre pas.
-"""
+"""Test de démarrage : le projet se lance, la page d'accueil répond."""
 import os
 import socket
 import subprocess
@@ -13,7 +9,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
+PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 STARTUP_TIMEOUT = 15  # seconds
 
 

@@ -1,7 +1,8 @@
-"""Tests de show_summary : login d'un club par son email.
+"""Tests du login d'un club par son email (route ``/showSummary``).
 
 Les tests passent par le vrai ``server``, sur des copies temporaires des
-fichiers JSON : le login redirige vers sa route ``welcome``.
+fichiers JSON : le login redirige vers sa route ``welcome``. Le dernier
+test vérifie le câblage de la route sur les vrais fichiers du projet.
 """
 import importlib
 import json
@@ -13,6 +14,7 @@ import pytest
 
 from werkzeug.test import TestResponse
 
+PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
 CLUBS = [{"name": "Club A", "email": "a@example.com", "points": 10}]
 COMPETITIONS = [
     {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 5},
@@ -92,3 +94,25 @@ def test_welcome_page_hides_past_competitions(server: ModuleType):
     page = _submit_email(server, "a@example.com").get_data(as_text=True)
 
     assert "Old Compet" not in page
+
+
+def test_server_show_summary_route_unknown_email_redirects_to_index(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """La vraie application renvoie à l'accueil avec l'erreur.
+
+    ``server.py`` charge ses JSON avec des chemins relatifs : on se place
+    dans le dossier du projet avant de l'importer.
+    """
+    monkeypatch.chdir(PROJECT_DIR)
+    server = importlib.import_module("server")
+
+    response = server.app.test_client().post(
+        "/showSummary",
+        data={"email": "unknown@example.com"},
+        follow_redirects=True,
+    )
+
+    assert response.request.path == "/"
+    assert response.status_code == 200
+    assert "Invalid email address." in response.get_data(as_text=True)
