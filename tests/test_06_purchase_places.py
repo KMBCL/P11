@@ -26,6 +26,11 @@ COMPETITIONS = [
         "date": "2030-01-01 10:00:00",
         "numberOfPlaces": 2,
     },
+    {
+        "name": "Old Compet",
+        "date": "2020-03-27 10:00:00",
+        "numberOfPlaces": 25,
+    },
 ]
 
 
@@ -46,10 +51,18 @@ def _points_in_json(tmp_path: Path, club_name: str):
     return club["points"]
 
 
-def _places_in_json(tmp_path: Path):
-    """Retourne les places de ``Compet 1`` lues dans le JSON."""
+def _places_in_json(tmp_path: Path, competition_name="Compet 1"):
+    """Retourne les places de la compétition lues dans le JSON.
+
+    La compétition est ``Compet 1`` par défaut.
+    """
     competitions = _read_json(tmp_path / "competitions.json", "competitions")
-    return competitions[0]["numberOfPlaces"]
+    competition = next(
+        competition
+        for competition in competitions
+        if competition["name"] == competition_name
+    )
+    return competition["numberOfPlaces"]
 
 
 def _bookings_in_json(tmp_path: Path):
@@ -341,3 +354,34 @@ def test_booking_form_is_reached_with_get(server: ModuleType):
     assert 'name="club"' in page
     assert 'name="competition"' in page
     assert 'name="places"' in page
+
+
+def test_purchase_for_past_competition_shows_welcome_page_with_message(
+    server: ModuleType,
+):
+    """Réserver une compétition passée : refus, retour à la page welcome
+    (liste des compétitions) avec le message du refus.
+
+    « Passée » se juge à l'heure de la machine qui héberge le serveur :
+    ``Old Compet`` (2020) l'est, quelle que soit la date d'exécution.
+    """
+    response = _purchase(
+        server, "Club A", 1, follow_redirects=True, competition="Old Compet"
+    )
+
+    page = response.get_data(as_text=True)
+    assert "Welcome, a@example.com" in page
+    assert "This competition is over." in page
+
+
+def test_purchase_for_past_competition_writes_nothing(
+    server: ModuleType, tmp_path: Path
+):
+    """Réserver une compétition passée : refus, points du club, places
+    de la compétition et réservations inchangés dans les JSON.
+    """
+    _purchase(server, "Club A", 1, competition="Old Compet")
+
+    assert _points_in_json(tmp_path, "Club A") == 10
+    assert _places_in_json(tmp_path, "Old Compet") == 25
+    assert len(_bookings_in_json(tmp_path)) == 0
