@@ -1,12 +1,16 @@
 """Tests de la validation du format des adresses email."""
+import pytest
+
 from email_validation import is_valid_email
 
 
-def test_well_formed_email_is_valid():
-    """Une adresse bien écrite est reconnue comme valide."""
-    assert is_valid_email("john@simplylift.co") is True
-
-
-def test_malformed_email_is_rejected():
-    """Une adresse mal écrite (sans « @ ») est refusée."""
-    assert is_valid_email("john.simplylift.co") is False
+@pytest.mark.parametrize(
+    ("email", "expected"),
+    [
+        pytest.param("john@simplylift.co", True, id="well_formed_is_valid"),
+        pytest.param("john.simplylift.co", False, id="without_at_is_rejected"),
+    ],
+)
+def test_email_format_is_validated(email: str, expected: bool):
+    """Une adresse bien écrite est valide ; sans « @ », elle est refusée."""
+    assert is_valid_email(email) is expected
