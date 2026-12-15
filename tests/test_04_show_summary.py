@@ -1,8 +1,16 @@
-"""Tests de show_summary : login d'un club par son email."""
+"""Tests de show_summary : login d'un club par son email.
+
+Les tests passent par le vrai ``server``, sur des copies temporaires des
+fichiers JSON : le login redirige vers sa route ``welcome``.
+"""
+import importlib
+import json
+import sys
+from pathlib import Path
+from types import ModuleType
+
 import pytest
 
-from helpers import create_test_app
-from show_summary import show_summary
 from werkzeug.test import TestResponse
 
 CLUBS = [{"name": "Club A", "email": "a@example.com", "points": 10}]
@@ -13,16 +21,27 @@ COMPETITIONS = [
 ERROR_MESSAGE = "Invalid email address."
 
 
-def _submit_email(email: str, follow_redirects: bool = True):
-    """Soumet ``email`` à une route qui appelle ``show_summary``."""
-    app = create_test_app()
+def _write_json(path: Path, key: str, content: list[dict]):
+    """Écrit ``content`` dans le fichier JSON ``path`` sous la clé ``key``."""
+    path.write_text(json.dumps({key: content}), encoding="utf-8")
 
-    @app.route("/showSummary", methods=["POST"])
-    def summary():
-        """Appelle la fonction testée avec des données isolées."""
-        return show_summary(CLUBS, COMPETITIONS)
 
-    return app.test_client().post(
+@pytest.fixture
+def server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Fournir ``server`` importé à neuf, sur des JSON temporaires isolés."""
+    _write_json(tmp_path / "clubs.json", "clubs", CLUBS)
+    _write_json(tmp_path / "competitions.json", "competitions", COMPETITIONS)
+    _write_json(tmp_path / "bookings.json", "bookings", [])
+    monkeypatch.chdir(tmp_path)
+    sys.modules.pop("server", None)
+    module = importlib.import_module("server")
+    yield module
+    sys.modules.pop("server", None)
+
+
+def _submit_email(server: ModuleType, email: str, follow_redirects=True):
+    """Soumet ``email`` au formulaire de login (``/showSummary``)."""
+    return server.app.test_client().post(
         "/showSummary",
         data={"email": email},
         follow_redirects=follow_redirects,
@@ -44,28 +63,32 @@ def _assert_redirected_to_index_with_error(response: TestResponse):
         pytest.param("unknown@example.com", id="valid_unknown"),
     ],
 )
-def test_refused_email_redirects_to_index_with_error(email: str):
+def test_refused_email_redirects_to_index_with_error(
+    server: ModuleType, email: str
+):
     """Un email vide, invalide ou inconnu renvoie à l'accueil avec l'erreur."""
-    _assert_redirected_to_index_with_error(_submit_email(email))
+    _assert_redirected_to_index_with_error(_submit_email(server, email))
 
 
-def test_valid_known_email_shows_welcome_page():
-    """Un email valide et connu affiche la page welcome du club."""
-    response = _submit_email("a@example.com")
+def test_valid_known_email_redirects_to_club_welcome_page(server: ModuleType):
+    """Un email valide et connu redirige vers la page welcome du club (GET,
+    code 200) : rafraîchir la page ne renvoie pas le login.
+    """
+    response = _submit_email(server, "a@example.com")
 
     page = response.get_data(as_text=True)
-    assert response.request.path == "/showSummary"
+    assert response.request.path == "/welcome/Club A"
     assert response.status_code == 200
     assert "Welcome, a@example.com" in page
     assert ERROR_MESSAGE not in page
 
 
-def test_welcome_page_hides_past_competitions():
+def test_welcome_page_hides_past_competitions(server: ModuleType):
     """Une compétition passée n'apparaît pas sur la page welcome.
 
     « Passée » se juge à l'heure de la machine qui héberge le serveur :
     ``Old Compet`` (2020) l'est, quelle que soit la date d'exécution.
     """
-    page = _submit_email("a@example.com").get_data(as_text=True)
+    page = _submit_email(server, "a@example.com").get_data(as_text=True)
 
     assert "Old Compet" not in page
