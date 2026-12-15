@@ -1,12 +1,12 @@
 """Tests du login d'un club par son email (route ``/showSummary``).
 
 Les tests passent par le vrai ``server``, sur des copies temporaires des
-fichiers JSON : le login redirige vers sa route ``welcome``. Le dernier
-test vérifie le câblage de la route sur les vrais fichiers du projet.
+fichiers JSON (fixture ``server`` du ``conftest.py``, alimentée par
+``CLUBS`` et ``COMPETITIONS``) : le login redirige vers sa route
+``welcome``. Le dernier test vérifie le câblage de la route sur les vrais
+fichiers du projet.
 """
 import importlib
-import json
-import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -21,24 +21,6 @@ COMPETITIONS = [
     {"name": "Old Compet", "date": "2020-03-27 10:00:00", "numberOfPlaces": 5},
 ]
 ERROR_MESSAGE = "Invalid email address."
-
-
-def _write_json(path: Path, key: str, content: list[dict]):
-    """Écrit ``content`` dans le fichier JSON ``path`` sous la clé ``key``."""
-    path.write_text(json.dumps({key: content}), encoding="utf-8")
-
-
-@pytest.fixture
-def server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    """Fournir ``server`` importé à neuf, sur des JSON temporaires isolés."""
-    _write_json(tmp_path / "clubs.json", "clubs", CLUBS)
-    _write_json(tmp_path / "competitions.json", "competitions", COMPETITIONS)
-    _write_json(tmp_path / "bookings.json", "bookings", [])
-    monkeypatch.chdir(tmp_path)
-    sys.modules.pop("server", None)
-    module = importlib.import_module("server")
-    yield module
-    sys.modules.pop("server", None)
 
 
 def _submit_email(server: ModuleType, email: str, follow_redirects=True):
