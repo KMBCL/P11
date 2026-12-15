@@ -46,6 +46,11 @@ def _places_in_json(tmp_path: Path):
     return int(competitions[0]["numberOfPlaces"])
 
 
+def _bookings_in_json(tmp_path: Path):
+    """Retourne les réservations lues dans ``bookings.json``."""
+    return _read_json(tmp_path / "bookings.json", "bookings")
+
+
 def _purchase(
     server: ModuleType, club: str, places: int, follow_redirects=False
 ):
@@ -180,3 +185,73 @@ def test_purchase_beyond_12_cumulated_places_redirects_with_total_limit(
         "Limit of 12 places ordered in total exceeded. "
         "Already ordered: 12."
     ) in response.get_data(as_text=True)
+
+
+def test_purchase_zero_places_redirects_with_minimum_order_error(
+    server: ModuleType,
+):
+    """Une commande de 0 place est refusée : il faut au moins une place."""
+    response = _purchase(server, "Club A", 0, follow_redirects=True)
+
+    assert response.request.path == "/"
+    assert "Please order at least one place." in response.get_data(
+        as_text=True
+    )
+
+
+def test_purchase_negative_places_redirects_with_minimum_order_error(
+    server: ModuleType,
+):
+    """Une commande négative est refusée : il faut au moins une place."""
+    response = _purchase(server, "Club A", -1, follow_redirects=True)
+
+    assert response.request.path == "/"
+    assert "Please order at least one place." in response.get_data(
+        as_text=True
+    )
+
+
+def test_purchase_negative_places_writes_nothing(
+    server: ModuleType, tmp_path: Path
+):
+    """Commande négative refusée : points, places et réservations intacts."""
+    _purchase(server, "Club A", -1)
+
+    assert _points_in_json(tmp_path, "Club A") == 10
+    assert _places_in_json(tmp_path) == 25
+    assert _bookings_in_json(tmp_path) == []
+
+
+def test_purchase_over_order_limit_writes_nothing(
+    server: ModuleType, tmp_path: Path
+):
+    """Plus de 12 places refusées : points, places et réservations intacts."""
+    _purchase(server, "Club Rich", 13)
+
+    assert _points_in_json(tmp_path, "Club Rich") == 30
+    assert _places_in_json(tmp_path) == 25
+    assert _bookings_in_json(tmp_path) == []
+
+
+def test_purchase_over_total_limit_writes_nothing(
+    server: ModuleType, tmp_path: Path
+):
+    """12 places commandées puis 1 refusée : seule la 1re commande compte.
+
+    Les JSON restent à l'état laissé par la commande de 12 places.
+    """
+    _purchase(server, "Club Rich", 12)
+    _purchase(server, "Club Rich", 1)
+
+    assert _points_in_json(tmp_path, "Club Rich") == 18
+    assert _places_in_json(tmp_path) == 13
+    assert len(_bookings_in_json(tmp_path)) == 1
+
+
+def test_purchase_12_places_at_once_is_accepted(
+    server: ModuleType, tmp_path: Path
+):
+    """12 places en une commande : la limite est atteinte, pas dépassée."""
+    _purchase(server, "Club Rich", 12)
+
+    assert _bookings_in_json(tmp_path)[0]["ordered_places"] == 12
