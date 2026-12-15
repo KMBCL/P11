@@ -127,14 +127,18 @@ def test_purchase_with_zero_points_keeps_competition_places(
     assert _places_in_json(tmp_path) == 25
 
 
-def test_purchase_creates_bookings_field_in_competition_json(
+def test_purchase_writes_booking_in_bookings_json(
     server: ModuleType, tmp_path: Path
 ):
-    """Sans champ ``bookings`` (legacy), la première réservation le crée.
+    """Une réservation est enregistrée dans ``bookings.json``.
 
-    Le champ associe le nom du club à ses places réservées.
+    Table de liaison club / compétition : nom du club, nom de la
+    compétition, places commandées et date de la commande.
     """
     _purchase(server, "Club A", 3)
 
-    competitions = _read_json(tmp_path / "competitions.json", "competitions")
-    assert competitions[0]["bookings"] == {"Club A": 3}
+    booking = _read_json(tmp_path / "bookings.json", "bookings")[0]
+    assert booking["club_name"] == "Club A"
+    assert booking["competition_name"] == "Compet 1"
+    assert booking["ordered_places"] == 3
+    assert "ordered_at" in booking
