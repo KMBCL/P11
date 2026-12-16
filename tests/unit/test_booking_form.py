@@ -1,0 +1,88 @@
+"""Tests unitaires de ``show_booking_form`` : formulaire de réservation.
+
+La fonction est appelée directement, dans le contexte d'une requête de la
+mini-application de test, sur des listes en mémoire (sans JSON ni
+``server.py``).
+"""
+import pytest
+from flask import Flask, get_flashed_messages
+
+from helpers import create_test_app
+from services.show_booking_form import show_booking_form
+
+CLUBS = [{"name": "Club A", "email": "a@example.com", "points": 10}]
+COMPETITIONS = [
+    {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 25},
+    {"name": "Old Compet", "date": "2020-03-27 10:00:00", "numberOfPlaces": 25},
+]
+
+
+@pytest.fixture
+def app() -> Flask:
+    """Mini-application de test, avec une route ``welcome`` factice.
+
+    ``welcome`` est la cible des redirections de ``show_booking_form``.
+    """
+    app = create_test_app()
+
+    @app.route("/welcome/<club>")
+    def welcome(club: str):
+        """Route factice, cible des redirections vers la page du club."""
+        return ""
+
+    return app
+
+
+@pytest.mark.parametrize(
+    ("competition_name", "club_name", "expected_location", "message"),
+    [
+        pytest.param(
+            "Compet 1", "Unknown Club", "/", "Unknown club.", id="unknown_club"
+        ),
+        pytest.param(
+            "Unknown Compet",
+            "Club A",
+            "/welcome/Club%20A",
+            "Unknown competition.",
+            id="unknown_competition",
+        ),
+        pytest.param(
+            "Old Compet",
+            "Club A",
+            "/welcome/Club%20A",
+            "This competition is over.",
+            id="past_competition",
+        ),
+    ],
+)
+def test_show_booking_form_refused_redirects_with_message(
+    app: Flask,
+    competition_name: str,
+    club_name: str,
+    expected_location: str,
+    message: str,
+):
+    """Refus : redirection (302) vers l'accueil pour un club inconnu, vers
+    la page welcome du club sinon, avec le message du refus en flash.
+    """
+    with app.test_request_context():
+        response = show_booking_form(
+            CLUBS, COMPETITIONS, competition_name, club_name
+        )
+
+        assert response.status_code == 302
+        assert response.location == expected_location
+        assert get_flashed_messages() == [message]
+
+
+def test_show_booking_form_renders_form_for_known_club_and_upcoming_competition(
+    app: Flask,
+):
+    """Club connu et compétition à venir : le formulaire de réservation est
+    rendu avec les noms du club et de la compétition.
+    """
+    with app.test_request_context():
+        page = show_booking_form(CLUBS, COMPETITIONS, "Compet 1", "Club A")
+
+    assert 'name="club" value="Club A"' in page
+    assert 'name="competition" value="Compet 1"' in page
