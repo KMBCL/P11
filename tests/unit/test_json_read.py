@@ -6,9 +6,9 @@ du projet (quantités en nombres).
 import json
 from pathlib import Path
 
-from bookings import load_bookings
-from clubs import load_clubs
-from competitions import load_competitions
+from services.bookings import load_bookings
+from services.clubs import load_clubs
+from services.competitions import load_competitions
 
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 CLUBS_FILE = DATA_DIR / "clubs.json"

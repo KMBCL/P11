@@ -13,7 +13,7 @@ from types import ModuleType
 
 import pytest
 
-from purchase_places import MAX_CLUB_COMPETITION_PLACES
+from services.purchase_places import MAX_CLUB_COMPETITION_PLACES
 
 CLUBS = [
     {"name": "Club A", "email": "a@example.com", "points": 10},

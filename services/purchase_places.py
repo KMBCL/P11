@@ -4,10 +4,10 @@ from datetime import datetime
 
 from flask import request
 
-from bookings import load_bookings, save_bookings
-from clubs import save_clubs
-from competitions import is_past, save_competitions
-from redirection_errors import (
+from services.bookings import load_bookings, save_bookings
+from services.clubs import save_clubs
+from services.competitions import is_past, save_competitions
+from services.redirection_errors import (
     redirect_to_index_with_error,
     redirect_to_welcome_with_message,
 )

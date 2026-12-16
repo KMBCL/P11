@@ -1,14 +1,14 @@
 from flask import Flask, render_template, redirect, flash, url_for
-from clubs import load_clubs
-from competitions import load_competitions, upcoming_competitions
-from purchase_places import (
+from services.clubs import load_clubs
+from services.competitions import load_competitions, upcoming_competitions
+from services.purchase_places import (
     MAX_CLUB_COMPETITION_PLACES,
     UNKNOWN_CLUB_MESSAGE,
     find_club,
     purchase_places,
 )
-from redirection_errors import redirect_to_index_with_error
-from show_summary import show_summary
+from services.redirection_errors import redirect_to_index_with_error
+from services.show_summary import show_summary
 
 app = Flask(__name__)
 app.secret_key = "something_special"

@@ -1,7 +1,7 @@
 """Tests de la validation du format des adresses email."""
 import pytest
 
-from email_validation import is_valid_email
+from services.email_validation import is_valid_email
 
 
 @pytest.mark.parametrize(

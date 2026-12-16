@@ -2,9 +2,7 @@
 import json
 from pathlib import Path
 
-import bookings
-import clubs
-import competitions
+from services import bookings, clubs, competitions
 
 
 def test_save_clubs_writes_given_clubs_to_json_file(tmp_path: Path):
