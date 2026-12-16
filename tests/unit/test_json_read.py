@@ -6,12 +6,12 @@ du projet (quantités en nombres).
 import json
 from pathlib import Path
 
-from bookings import load_bookings
-from clubs import load_clubs
-from competitions import load_competitions
+from services.bookings import load_bookings
+from services.clubs import load_clubs
+from services.competitions import load_competitions
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent.parent
-CLUBS_FILE = PROJECT_DIR / "clubs.json"
+DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
+CLUBS_FILE = DATA_DIR / "clubs.json"
 
 
 def test_load_clubs_returns_clubs_of_given_json_file(tmp_path: Path):
@@ -73,14 +73,14 @@ def test_load_bookings_returns_bookings_of_given_json_file(tmp_path: Path):
 
 def test_clubs_json_points_are_integers():
     """Les points de chaque club de ``clubs.json`` sont des entiers."""
-    clubs = load_clubs(str(PROJECT_DIR / "clubs.json"))
+    clubs = load_clubs(str(CLUBS_FILE))
 
     assert all(type(club["points"]) is int for club in clubs)
 
 
 def test_competitions_json_number_of_places_are_integers():
     """Les places des compétitions de ``competitions.json`` sont entières."""
-    competitions = load_competitions(str(PROJECT_DIR / "competitions.json"))
+    competitions = load_competitions(str(DATA_DIR / "competitions.json"))
 
     assert all(
         type(competition["numberOfPlaces"]) is int

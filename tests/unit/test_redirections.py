@@ -1,6 +1,6 @@
 """Tests de la redirection avec message d'erreur."""
 from helpers import create_test_app
-from redirection_errors import redirect_to_index_with_error
+from services.redirection_errors import redirect_to_index_with_error
 
 
 def test_redirect_with_error_shows_index_with_message():

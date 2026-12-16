@@ -1,8 +1,8 @@
 """Affichage du récapitulatif d'un club après son login."""
 from flask import redirect, request, url_for
 
-from email_validation import is_valid_email
-from redirection_errors import redirect_to_index_with_error
+from services.email_validation import is_valid_email
+from services.redirection_errors import redirect_to_index_with_error
 
 INVALID_EMAIL_MESSAGE = "Invalid email address."
 

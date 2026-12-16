@@ -3,13 +3,13 @@ import json
 import os
 
 
-def load_bookings(path="bookings.json"):
+def load_bookings(path="data/bookings.json"):
     """Retourne la liste des réservations lue dans le fichier JSON."""
     with open(path) as bookings_file:
         return json.load(bookings_file)["bookings"]
 
 
-def save_bookings(bookings: list[dict], path: str = "bookings.json"):
+def save_bookings(bookings: list[dict], path: str = "data/bookings.json"):
     """Écrit la liste des réservations dans le fichier JSON.
 
     Les réservations sont écrites sous la clé ``bookings``.

@@ -13,7 +13,7 @@ from types import ModuleType
 
 import pytest
 
-from purchase_places import MAX_CLUB_COMPETITION_PLACES
+from services.purchase_places import MAX_CLUB_COMPETITION_PLACES
 
 CLUBS = [
     {"name": "Club A", "email": "a@example.com", "points": 10},
@@ -43,7 +43,7 @@ def _read_json(path: Path, key: str):
 
 def _points_in_json(tmp_path: Path, club_name: str):
     """Retourne les points du club lus dans ``clubs.json``."""
-    clubs = _read_json(tmp_path / "clubs.json", "clubs")
+    clubs = _read_json(tmp_path / "data" / "clubs.json", "clubs")
     club = next(club for club in clubs if club["name"] == club_name)
     return club["points"]
 
@@ -53,7 +53,9 @@ def _places_in_json(tmp_path: Path, competition_name="Compet 1"):
 
     La compétition est ``Compet 1`` par défaut.
     """
-    competitions = _read_json(tmp_path / "competitions.json", "competitions")
+    competitions = _read_json(
+        tmp_path / "data" / "competitions.json", "competitions"
+    )
     competition = next(
         competition
         for competition in competitions
@@ -64,7 +66,7 @@ def _places_in_json(tmp_path: Path, competition_name="Compet 1"):
 
 def _bookings_in_json(tmp_path: Path):
     """Retourne les réservations lues dans ``bookings.json``."""
-    return _read_json(tmp_path / "bookings.json", "bookings")
+    return _read_json(tmp_path / "data" / "bookings.json", "bookings")
 
 
 def _purchase(
@@ -149,7 +151,7 @@ def test_purchase_writes_booking_in_bookings_json(
     """
     _purchase(server, "Club A", 3)
 
-    booking = _read_json(tmp_path / "bookings.json", "bookings")[0]
+    booking = _read_json(tmp_path / "data" / "bookings.json", "bookings")[0]
     assert booking["club_name"] == "Club A"
     assert booking["competition_name"] == "Compet 1"
     assert booking["ordered_places"] == 3
