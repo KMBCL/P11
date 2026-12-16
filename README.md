@@ -109,6 +109,13 @@ relativement au dossier de lancement (lancer le serveur depuis la racine du proj
 Le framework de tests est [pytest](https://docs.pytest.org/) (installé avec `--dev` / `requirements-dev.txt`).
 Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou `python -m pytest` dans un venv activé).
 
+* `tests/unit/` : une fonction isolée, sans `server.py`.
+* `tests/integration/` : la vraie application, via le client de test Flask.
+* `tests/functional/` : parcours utilisateur de bout en bout, dans un vrai navigateur piloté par
+  [Playwright](https://playwright.dev/python/) (`pytest-playwright`), sur un vrai serveur lancé par la fixture
+  `live_server`. Après l'installation des dépendances de dev, installer le navigateur une fois :
+  `python -m playwright install chromium`. Voir le navigateur pendant les tests : `pytest tests/functional --headed`.
+
 ### Qualité du code : flake8
 
 [flake8](https://flake8.pycqa.org/) est configuré dans `.flake8`, avec le plugin `flake8-docstrings` :
