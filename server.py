@@ -5,15 +5,11 @@ Les clubs et compétitions sont chargés une fois, au démarrage, depuis
 """
 from flask import Flask, render_template, redirect, url_for
 from services.clubs import load_clubs
-from services.competitions import load_competitions, upcoming_competitions
-from services.purchase_places import (
-    UNKNOWN_CLUB_MESSAGE,
-    find_club,
-    purchase_places,
-)
-from services.redirection_errors import redirect_to_index_with_error
+from services.competitions import load_competitions
+from services.purchase_places import purchase_places
 from services.show_booking_form import show_booking_form
 from services.show_summary import show_summary
+from services.show_welcome import show_welcome
 
 app = Flask(__name__)
 app.secret_key = "something_special"
@@ -36,20 +32,8 @@ def showSummary():
 
 @app.route("/welcome/<club>")
 def welcome(club):
-    """Page welcome du club en GET, cible des redirections après le login
-    et après un achat.
-
-    Club inconnu : retour à l'accueil avec un message d'erreur. Seules les
-    compétitions à venir sont affichées.
-    """
-    found_club = find_club(clubs, club)
-    if found_club is None:
-        return redirect_to_index_with_error(UNKNOWN_CLUB_MESSAGE)
-    return render_template(
-        "welcome.html",
-        club=found_club,
-        competitions=upcoming_competitions(competitions),
-    )
+    """Page welcome du club en GET : délègue à ``show_welcome``."""
+    return show_welcome(clubs, competitions, club)
 
 
 @app.route("/book/<competition>/<club>")

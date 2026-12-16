@@ -78,6 +78,21 @@ def test_welcome_page_hides_past_competitions(server: ModuleType):
     assert "Old Compet" not in page
 
 
+def test_welcome_page_for_unknown_club_redirects_to_index_with_message(
+    server: ModuleType,
+):
+    """Page welcome d'un club inconnu (URL tapée à la main) : redirection
+    vers l'accueil (GET, code 200) avec le message « Unknown club. ».
+    """
+    response = server.app.test_client().get(
+        "/welcome/Unknown Club", follow_redirects=True
+    )
+
+    assert response.request.path == "/"
+    assert response.status_code == 200
+    assert "Unknown club." in response.get_data(as_text=True)
+
+
 def test_server_show_summary_route_unknown_email_redirects_to_index(
     monkeypatch: pytest.MonkeyPatch,
 ):
