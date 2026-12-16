@@ -12,6 +12,7 @@ flake8 = "*"
 flake8-docstrings = "*"
 flake8-html = "*"
 pytest-playwright = "*"
+locust = "*"
 
 [requires]
 python_version = "3.14"
