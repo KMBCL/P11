@@ -383,6 +383,22 @@ def test_booking_form_for_unknown_competition_redirects_to_welcome_with_message(
     assert "Unknown competition." in response.get_data(as_text=True)
 
 
+def test_booking_form_for_past_competition_redirects_to_welcome_with_message(
+    server: ModuleType,
+):
+    """Formulaire de réservation pour une compétition passée (URL tapée à la
+    main) : redirection vers la page welcome du club (GET, code 200) avec le
+    message « This competition is over. ».
+    """
+    response = server.app.test_client().get(
+        "/book/Old Compet/Club A", follow_redirects=True
+    )
+
+    assert response.request.path == "/welcome/Club A"
+    assert response.status_code == 200
+    assert "This competition is over." in response.get_data(as_text=True)
+
+
 def test_purchase_for_past_competition_shows_welcome_page_with_message(
     server: ModuleType,
 ):
