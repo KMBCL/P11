@@ -1,3 +1,8 @@
+"""Application Flask GUDLFT : routes de login, de réservation et de logout.
+
+Les clubs et compétitions sont chargés une fois, au démarrage, depuis
+``data/``.
+"""
 from flask import Flask, render_template, redirect, flash, url_for
 from services.clubs import load_clubs
 from services.competitions import load_competitions, upcoming_competitions
@@ -19,11 +24,13 @@ clubs = load_clubs()
 
 @app.route("/")
 def index():
+    """Page d'accueil, avec le formulaire de login par email."""
     return render_template("index.html")
 
 
 @app.route("/showSummary", methods=["POST"])
 def showSummary():
+    """Route de login : délègue à ``show_summary``."""
     return show_summary(clubs)
 
 
@@ -47,6 +54,7 @@ def welcome(club):
 
 @app.route("/book/<competition>/<club>")
 def book(competition, club):
+    """Page de réservation de places du club pour la compétition."""
     foundClub = [c for c in clubs if c["name"] == club][0]
     foundCompetition = [c for c in competitions if c["name"] == competition][0]
     if foundClub and foundCompetition:
@@ -72,4 +80,5 @@ def purchasePlaces():
 
 @app.route("/logout")
 def logout():
+    """Déconnexion : retour à la page d'accueil."""
     return redirect(url_for("index"))
