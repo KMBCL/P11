@@ -1,8 +1,10 @@
 """Tests unitaires de ``show_booking_form`` : formulaire de réservation.
 
-La fonction est appelée directement, dans le contexte d'une requête de la
-mini-application de test, sur des listes en mémoire (sans JSON ni
-``server.py``).
+- La fonction est appelée directement, sans client HTTP, sur des listes en
+  mémoire (sans JSON ni ``server.py``).
+- ``test_request_context`` simule une requête en cours de la mini-application
+  de test : ``flash``, ``url_for`` et ``render_template`` en ont besoin.
+- Les messages flash se lisent dans ce même contexte.
 """
 import pytest
 from flask import Flask, get_flashed_messages
