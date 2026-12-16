@@ -9,6 +9,9 @@
 # convention de relecture.
 select = E,F,W,C90,D100,D101,D102,D103,D104
 
+# Longueur de ligne maximale (79 par défaut).
+max-line-length = 120
+
 # Fichiers qui ne sont pas les nôtres ou générés (équivalent des migrations
 # Django côté Flask : Flask-Migrate/Alembic), venvs et sorties d'outils.
 exclude =
