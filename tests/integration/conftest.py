@@ -22,14 +22,17 @@ def server(
 
     Les clubs et compétitions sont ceux des constantes ``CLUBS`` et
     ``COMPETITIONS`` du module de test ; les réservations partent vides.
+    Les JSON sont écrits dans ``tmp_path / "data"``, comme dans le projet.
     """
-    _write_json(tmp_path / "clubs.json", "clubs", request.module.CLUBS)
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    _write_json(data_dir / "clubs.json", "clubs", request.module.CLUBS)
     _write_json(
-        tmp_path / "competitions.json",
+        data_dir / "competitions.json",
         "competitions",
         request.module.COMPETITIONS,
     )
-    _write_json(tmp_path / "bookings.json", "bookings", [])
+    _write_json(data_dir / "bookings.json", "bookings", [])
     monkeypatch.chdir(tmp_path)
     sys.modules.pop("server", None)
     module = importlib.import_module("server")

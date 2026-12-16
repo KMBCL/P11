@@ -22,14 +22,14 @@ def upcoming_competitions(competitions: list[dict]) -> list[dict]:
     ]
 
 
-def load_competitions(path="competitions.json"):
+def load_competitions(path="data/competitions.json"):
     """Retourne la liste des compétitions lue dans le fichier JSON."""
     with open(path) as competitions_file:
         return json.load(competitions_file)["competitions"]
 
 
 def save_competitions(
-    competitions: list[dict], path: str = "competitions.json"
+    competitions: list[dict], path: str = "data/competitions.json"
 ):
     """Écrit la liste des compétitions dans le fichier JSON.
 

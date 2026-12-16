@@ -57,7 +57,7 @@ Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
    (`pipenv shell` ouvre un shell dans l'environnement ; `flask run` s'y lance alors directement.)
 
 4. Ouvrir l'adresse affichée dans le terminal, par défaut <http://127.0.0.1:5000>.
-   Pour se connecter, utiliser un email de `clubs.json` (par exemple `john@simplylift.co`).
+   Pour se connecter, utiliser un email de `data/clubs.json` (par exemple `john@simplylift.co`).
    Arrêt du serveur : `Ctrl+C`.
 
 ### Alternative sans pipenv : venv + pip
@@ -97,10 +97,12 @@ Les commandes de ce README ont été validées en décembre 2026. Si un outil a 
 ## 4. Fonctionnement actuel
 
 L'application s'appuie sur des [fichiers JSON](https://www.tutorialspoint.com/json/json_quick_guide.htm) pour éviter
-d'avoir une base de données tant qu'elle n'est pas nécessaire :
+d'avoir une base de données tant qu'elle n'est pas nécessaire. Ils sont regroupés dans le dossier `data/`, lu
+relativement au dossier de lancement (lancer le serveur depuis la racine du projet) :
 
-* `competitions.json` : liste des compétitions.
-* `clubs.json` : liste des clubs et leurs informations. On y trouve les emails acceptés pour la connexion.
+* `data/competitions.json` : liste des compétitions.
+* `data/clubs.json` : liste des clubs et leurs informations. On y trouve les emails acceptés pour la connexion.
+* `data/bookings.json` : réservations enregistrées (club, compétition, places commandées, date).
 
 ## 5. Tests
 

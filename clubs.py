@@ -3,13 +3,13 @@ import json
 import os
 
 
-def load_clubs(path="clubs.json"):
+def load_clubs(path="data/clubs.json"):
     """Retourne la liste des clubs lue dans le fichier JSON."""
     with open(path) as clubs_file:
         return json.load(clubs_file)["clubs"]
 
 
-def save_clubs(clubs: list[dict], path: str = "clubs.json"):
+def save_clubs(clubs: list[dict], path: str = "data/clubs.json"):
     """Écrit la liste des clubs dans le fichier JSON, sous la clé ``clubs``.
 
     L'écriture passe par un fichier temporaire remplacé d'un seul coup :
