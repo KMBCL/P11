@@ -27,7 +27,7 @@ def index():
 @app.route("/showSummary", methods=["POST"])
 def showSummary():
     """Route de login : délègue à ``show_summary``."""
-    return show_summary(clubs)
+    return show_summary()
 
 
 @app.route("/welcome/<club>")
