@@ -12,7 +12,8 @@ def create_test_app():
     - Utilise les vrais templates du projet.
     - Expose la route ``index`` (page ``index.html``).
     - Expose les routes factices ``logout`` et ``book``, nécessaires aux
-      liens construits par ``welcome.html``.
+      liens construits par ``welcome.html``, et ``clubsPoints``, nécessaire
+      au lien de ``index.html``.
     - Initialise ``secret_key`` pour les messages flash (requis par Flask).
     - N'importe pas ``server.py`` : le test y ajoute ses propres routes.
     """
@@ -32,6 +33,11 @@ def create_test_app():
     @app.route("/book/<competition>/<club>")
     def book(competition: str, club: str):
         """Route factice, nécessaire aux liens de ``welcome.html``."""
+        return ""
+
+    @app.route("/clubsPoints")
+    def clubsPoints():
+        """Route factice, nécessaire au lien de ``index.html``."""
         return ""
 
     return app

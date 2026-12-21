@@ -1,6 +1,7 @@
-"""Application Flask GUDLFT : routes de login, de réservation et de logout.
-"""
+"""Application Flask GUDLFT : routes de login, de réservation et de logout."""
+
 from flask import Flask, render_template, redirect, url_for
+from services.clubs_points import clubs_points
 from services.purchase_places import purchase_places
 from services.show_booking_form import show_booking_form
 from services.show_summary import show_summary
@@ -40,7 +41,10 @@ def purchasePlaces():
     return purchase_places()
 
 
-# TODO: Add route for points display
+@app.route("/clubsPoints")
+def clubsPoints():
+    """Page de listes des points des clubs."""
+    return clubs_points()
 
 
 @app.route("/logout")
