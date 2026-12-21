@@ -27,8 +27,8 @@ def server(
       ``tmp_path`` : les chemins relatifs de ``services/``
       (``"data/clubs.json"``…) y pointent, les vraies données restent
       intactes.
-    - ``server`` retiré de ``sys.modules`` puis réimporté : il charge ses
-      JSON à l'import, un import neuf repart donc d'un état propre.
+    - ``server`` retiré de ``sys.modules`` puis réimporté : chaque test
+      repart d'un import neuf.
     - Après le test : ``server`` retiré du cache ; ``monkeypatch``
       rétablit le répertoire courant.
     - Isolation implicite : elle repose sur des chemins relatifs ; un

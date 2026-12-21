@@ -1,11 +1,15 @@
 """Tests unitaires de ``show_welcome`` : page welcome d'un club.
 
-- La fonction est appelée directement, sans client HTTP, sur des listes en
-  mémoire (sans JSON ni ``server.py``).
+- La fonction est appelée directement, sans client HTTP ni ``server.py``.
+- Elle lit les JSON à chaque appel : ils sont écrits dans ``tmp_path`` et le
+  répertoire courant y est déplacé (chemins relatifs ``data/...``).
 - ``test_request_context`` simule une requête en cours de la mini-application
   de test : ``flash``, ``url_for`` et ``render_template`` en ont besoin.
 - Les messages flash se lisent dans ce même contexte.
 """
+import json
+
+import pytest
 from flask import get_flashed_messages
 
 from helpers import create_test_app
@@ -18,12 +22,25 @@ COMPETITIONS = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def json_data(tmp_path, monkeypatch):
+    """Écrit les JSON de test dans ``tmp_path/data`` et s'y place."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "clubs.json").write_text(
+        json.dumps({"clubs": CLUBS}), encoding="utf-8"
+    )
+    (tmp_path / "data" / "competitions.json").write_text(
+        json.dumps({"competitions": COMPETITIONS}), encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+
+
 def test_show_welcome_for_unknown_club_redirects_to_index_with_message():
     """Club inconnu : redirection (302) vers l'accueil, avec le message
     « Unknown club. » en flash.
     """
     with create_test_app().test_request_context():
-        response = show_welcome(CLUBS, COMPETITIONS, "Unknown Club")
+        response = show_welcome("Unknown Club")
 
         assert response.status_code == 302
         assert response.location == "/"
@@ -35,7 +52,7 @@ def test_show_welcome_for_known_club_renders_upcoming_competitions_only():
     compétitions à venir et sans les compétitions passées.
     """
     with create_test_app().test_request_context():
-        page = show_welcome(CLUBS, COMPETITIONS, "Club A")
+        page = show_welcome("Club A")
 
     assert "Welcome, a@example.com" in page
     assert "Compet 1" in page

@@ -1,11 +1,14 @@
 """Tests unitaires de ``show_booking_form`` : formulaire de réservation.
 
-- La fonction est appelée directement, sans client HTTP, sur des listes en
-  mémoire (sans JSON ni ``server.py``).
+- La fonction est appelée directement, sans client HTTP ni ``server.py``.
+- Elle lit les JSON à chaque appel : ils sont écrits dans ``tmp_path`` et le
+  répertoire courant y est déplacé (chemins relatifs ``data/...``).
 - ``test_request_context`` simule une requête en cours de la mini-application
   de test : ``flash``, ``url_for`` et ``render_template`` en ont besoin.
 - Les messages flash se lisent dans ce même contexte.
 """
+
+import json
 
 import pytest
 from flask import Flask, get_flashed_messages
@@ -18,6 +21,19 @@ COMPETITIONS = [
     {"name": "Compet 1", "date": "2030-01-01 10:00:00", "numberOfPlaces": 25},
     {"name": "Old Compet", "date": "2020-03-27 10:00:00", "numberOfPlaces": 25},
 ]
+
+
+@pytest.fixture(autouse=True)
+def json_data(tmp_path, monkeypatch):
+    """Écrit les JSON de test dans ``tmp_path/data`` et s'y place."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "clubs.json").write_text(
+        json.dumps({"clubs": CLUBS}), encoding="utf-8"
+    )
+    (tmp_path / "data" / "competitions.json").write_text(
+        json.dumps({"competitions": COMPETITIONS}), encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
 
 
 @pytest.fixture
@@ -73,7 +89,7 @@ def test_show_booking_form_refused_redirects_with_message(
     la page welcome du club sinon, avec le message du refus en flash.
     """
     with app.test_request_context():
-        response = show_booking_form(CLUBS, COMPETITIONS, competition_name, club_name)
+        response = show_booking_form(competition_name, club_name)
 
         assert response.status_code == 302
         assert response.location == expected_location
@@ -87,7 +103,7 @@ def test_show_booking_form_renders_form_for_known_club_and_upcoming_competition(
     rendu avec les noms du club et de la compétition.
     """
     with app.test_request_context():
-        page = show_booking_form(CLUBS, COMPETITIONS, "Compet 1", "Club A")
+        page = show_booking_form("Compet 1", "Club A")
 
     assert 'name="club" value="Club A"' in page
     assert 'name="competition" value="Compet 1"' in page
