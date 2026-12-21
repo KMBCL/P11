@@ -133,11 +133,10 @@ def test_purchase_without_enough_points_keeps_competition_places(
 ):
     """Plus de places que de points (11 pour 10, ou 1 pour 0) : refus.
 
-    Places intactes, vérifiées en mémoire et dans ``competitions.json``.
+    Places intactes dans ``competitions.json``.
     """
     _purchase(server, club, places)
 
-    assert server.competitions[0]["numberOfPlaces"] == 25
     assert _places_in_json(tmp_path) == 25
 
 

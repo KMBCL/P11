@@ -98,8 +98,8 @@ def test_server_show_summary_route_unknown_email_redirects_to_index(
 ):
     """La vraie application renvoie à l'accueil avec l'erreur.
 
-    ``server.py`` charge ses JSON avec des chemins relatifs : on se place
-    dans le dossier du projet avant de l'importer.
+    Les JSON sont lus avec des chemins relatifs : on se place dans le
+    dossier du projet.
     """
     monkeypatch.chdir(PROJECT_DIR)
     server = importlib.import_module("server")

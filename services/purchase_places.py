@@ -5,8 +5,8 @@ from datetime import datetime
 from flask import request
 
 from services.bookings import load_bookings, save_bookings
-from services.clubs import save_clubs
-from services.competitions import is_past, save_competitions
+from services.clubs import load_clubs, save_clubs
+from services.competitions import is_past, load_competitions, save_competitions
 from services.redirection_errors import (
     redirect_to_index_with_error,
     redirect_to_welcome_with_message,
@@ -108,12 +108,12 @@ def update_purchased_data(
     save_bookings(bookings)
 
 
-def purchase_places(clubs: list[dict], competitions: list[dict]):
+def purchase_places():
     """Réserve les places demandées par un club pour une compétition.
 
     La commande (au moins une place, au plus la limite) est contrôlée en
-    premier, sans lire de JSON ; le total déjà commandé (lu dans
-    ``bookings.json``) en dernier.
+    premier, avant toute lecture de données ; le total déjà commandé par le
+    club en dernier.
 
     Après le POST, toujours une redirection (Post/Redirect/Get) vers la page
     welcome du club, avec le message du refus ou du succès : rafraîchir la
@@ -130,6 +130,8 @@ def purchase_places(clubs: list[dict], competitions: list[dict]):
     if placesRequired > MAX_CLUB_COMPETITION_PLACES:
         return redirect_to_welcome_with_message(club_name, ORDER_LIMIT_MESSAGE)
 
+    clubs = load_clubs()
+    competitions = load_competitions()
     competition = find_competition(competitions, request.form["competition"])
     if competition is None:
         return redirect_to_welcome_with_message(

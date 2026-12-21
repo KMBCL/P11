@@ -1,11 +1,6 @@
 """Application Flask GUDLFT : routes de login, de réservation et de logout.
-
-Les clubs et compétitions sont chargés une fois, au démarrage, depuis
-``data/``.
 """
 from flask import Flask, render_template, redirect, url_for
-from services.clubs import load_clubs
-from services.competitions import load_competitions
 from services.purchase_places import purchase_places
 from services.show_booking_form import show_booking_form
 from services.show_summary import show_summary
@@ -13,9 +8,6 @@ from services.show_welcome import show_welcome
 
 app = Flask(__name__)
 app.secret_key = "something_special"
-
-competitions = load_competitions()
-clubs = load_clubs()
 
 
 @app.route("/")
@@ -45,7 +37,7 @@ def book(competition, club):
 @app.route("/purchasePlaces", methods=["POST"])
 def purchasePlaces():
     """Route de réservation : délègue à ``purchase_places``."""
-    return purchase_places(clubs, competitions)
+    return purchase_places()
 
 
 # TODO: Add route for points display
