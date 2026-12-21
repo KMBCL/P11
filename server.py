@@ -33,7 +33,7 @@ def showSummary():
 @app.route("/welcome/<club>")
 def welcome(club):
     """Page welcome du club en GET : délègue à ``show_welcome``."""
-    return show_welcome(clubs, competitions, club)
+    return show_welcome(club)
 
 
 @app.route("/book/<competition>/<club>")
