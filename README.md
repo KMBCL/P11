@@ -116,6 +116,14 @@ Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou 
   `live_server`. Après l'installation des dépendances de dev, installer le navigateur une fois :
   `python -m playwright install chromium`. Voir le navigateur pendant les tests : `pytest tests/functional --headed`.
 
+### Couverture de tests : pytest-cov
+
+La couverture (instructions et branches) du serveur et des services se mesure avec
+[pytest-cov](https://pytest-cov.readthedocs.io/) :
+
+* Rapport dans le terminal : `python -m pipenv run pytest --cov=server --cov=services --cov-branch --cov-report=term-missing`
+* Rapport HTML : ajouter `--cov-report=html`, puis ouvrir `htmlcov/index.html` (dossier ignoré par git).
+
 ### Qualité du code : flake8
 
 [flake8](https://flake8.pycqa.org/) est configuré dans `.flake8`, avec le plugin `flake8-docstrings` :
