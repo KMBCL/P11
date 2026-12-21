@@ -1,9 +1,12 @@
 """Tests unitaires de ``show_booking_form`` : formulaire de réservation.
 
-La fonction est appelée directement, dans le contexte d'une requête de la
-mini-application de test, sur des listes en mémoire (sans JSON ni
-``server.py``).
+- La fonction est appelée directement, sans client HTTP, sur des listes en
+  mémoire (sans JSON ni ``server.py``).
+- ``test_request_context`` simule une requête en cours de la mini-application
+  de test : ``flash``, ``url_for`` et ``render_template`` en ont besoin.
+- Les messages flash se lisent dans ce même contexte.
 """
+
 import pytest
 from flask import Flask, get_flashed_messages
 
@@ -37,7 +40,11 @@ def app() -> Flask:
     ("competition_name", "club_name", "expected_location", "message"),
     [
         pytest.param(
-            "Compet 1", "Unknown Club", "/", "Unknown club.", id="unknown_club"
+            "Compet 1",
+            "Unknown Club",
+            "/",
+            "Unknown club.",
+            id="unknown_club",
         ),
         pytest.param(
             "Unknown Compet",
@@ -66,9 +73,7 @@ def test_show_booking_form_refused_redirects_with_message(
     la page welcome du club sinon, avec le message du refus en flash.
     """
     with app.test_request_context():
-        response = show_booking_form(
-            CLUBS, COMPETITIONS, competition_name, club_name
-        )
+        response = show_booking_form(CLUBS, COMPETITIONS, competition_name, club_name)
 
         assert response.status_code == 302
         assert response.location == expected_location

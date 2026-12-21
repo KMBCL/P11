@@ -1,4 +1,5 @@
 """Fixtures partagées par les tests d'intégration."""
+
 import importlib
 import json
 import sys
@@ -18,15 +19,28 @@ def server(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    """Fournir ``server`` importé à neuf, sur des JSON temporaires isolés.
+    """Fournir le vrai ``server``, importé à neuf sur des JSON temporaires.
 
-    Les clubs et compétitions sont ceux des constantes ``CLUBS`` et
-    ``COMPETITIONS`` du module de test ; les réservations partent vides.
-    Les JSON sont écrits dans ``tmp_path / "data"``, comme dans le projet.
+    - Données : ``CLUBS`` et ``COMPETITIONS`` lus dans le module de test
+      demandeur (``request.module``) ; réservations vides.
+    - JSON écrits dans ``tmp_path / "data"``, puis ``chdir`` dans
+      ``tmp_path`` : les chemins relatifs de ``services/``
+      (``"data/clubs.json"``…) y pointent, les vraies données restent
+      intactes.
+    - ``server`` retiré de ``sys.modules`` puis réimporté : il charge ses
+      JSON à l'import, un import neuf repart donc d'un état propre.
+    - Après le test : ``server`` retiré du cache ; ``monkeypatch``
+      rétablit le répertoire courant.
+    - Isolation implicite : elle repose sur des chemins relatifs ; un
+      chemin absolu dans ``services/`` écrirait dans les vraies données.
     """
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    _write_json(data_dir / "clubs.json", "clubs", request.module.CLUBS)
+    _write_json(
+        data_dir / "clubs.json",
+        "clubs",
+        request.module.CLUBS,
+    )
     _write_json(
         data_dir / "competitions.json",
         "competitions",

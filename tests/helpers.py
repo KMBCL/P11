@@ -9,10 +9,12 @@ TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 def create_test_app():
     """Crée une mini-application Flask isolée pour les tests.
 
-    Elle utilise les vrais templates du projet et expose la route ``index``
-    (page ``index.html``), ainsi que des routes factices ``logout`` et
-    ``book`` dont ``welcome.html`` construit les liens. Le test y ajoute ses
-    propres routes, sans toucher à ``server.py``.
+    - Utilise les vrais templates du projet.
+    - Expose la route ``index`` (page ``index.html``).
+    - Expose les routes factices ``logout`` et ``book``, nécessaires aux
+      liens construits par ``welcome.html``.
+    - Initialise ``secret_key`` pour les messages flash (requis par Flask).
+    - N'importe pas ``server.py`` : le test y ajoute ses propres routes.
     """
     app = Flask(__name__, template_folder=str(TEMPLATES_DIR))
     app.secret_key = "test"

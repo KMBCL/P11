@@ -1,8 +1,10 @@
 """Tests unitaires de ``show_welcome`` : page welcome d'un club.
 
-La fonction est appelée directement, dans le contexte d'une requête de la
-mini-application de test, sur des listes en mémoire (sans JSON ni
-``server.py``).
+- La fonction est appelée directement, sans client HTTP, sur des listes en
+  mémoire (sans JSON ni ``server.py``).
+- ``test_request_context`` simule une requête en cours de la mini-application
+  de test : ``flash``, ``url_for`` et ``render_template`` en ont besoin.
+- Les messages flash se lisent dans ce même contexte.
 """
 from flask import get_flashed_messages
 
