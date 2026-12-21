@@ -39,7 +39,7 @@ def welcome(club):
 @app.route("/book/<competition>/<club>")
 def book(competition, club):
     """Page de réservation : délègue à ``show_booking_form``."""
-    return show_booking_form(clubs, competitions, competition, club)
+    return show_booking_form(competition, club)
 
 
 @app.route("/purchasePlaces", methods=["POST"])

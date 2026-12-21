@@ -1,7 +1,8 @@
 """Affichage du formulaire de réservation d'un club pour une compétition."""
 from flask import render_template
 
-from services.competitions import is_past
+from services.clubs import load_clubs
+from services.competitions import is_past, load_competitions
 from services.purchase_places import (
     MAX_CLUB_COMPETITION_PLACES,
     PAST_COMPETITION_MESSAGE,
@@ -16,12 +17,7 @@ from services.redirection_errors import (
 )
 
 
-def show_booking_form(
-    clubs: list[dict],
-    competitions: list[dict],
-    competition_name: str,
-    club_name: str,
-):
+def show_booking_form(competition_name: str, club_name: str):
     """Affiche le formulaire de réservation du club pour la compétition.
 
     Le club est contrôlé en premier : sans club connu, pas de page welcome
@@ -30,10 +26,12 @@ def show_booking_form(
     main) : de même, avec le message du refus. Le champ places est borné par
     ``MAX_CLUB_COMPETITION_PLACES``.
     """
+    clubs = load_clubs()
     club = find_club(clubs, club_name)
     if club is None:
         return redirect_to_index_with_error(UNKNOWN_CLUB_MESSAGE)
 
+    competitions = load_competitions()
     competition = find_competition(competitions, competition_name)
     if competition is None:
         return redirect_to_welcome_with_message(
