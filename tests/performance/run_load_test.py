@@ -2,17 +2,26 @@
 
 Usage, depuis ``Python_Testing/`` : ``python tests/performance/run_load_test.py``
 
+Le test est joué plusieurs fois, avec de plus en plus de compétitions à venir
+(20, 60 puis 180), pour voir comment les temps de réponse montent avec le
+nombre de compétitions à charger.
+
 Étapes :
 1. crée un dossier horodaté à côté du dépôt (jamais dans le dépôt) ;
-2. y écrit les données de test : 6 clubs à 1000 points, 20 compétitions à
-   1000 places dont 2 à venir, aucune réservation ;
-3. lance le serveur Flask avec ce dossier comme dossier courant, pour que
-   les réservations écrivent dans ses JSON et pas dans ``data/`` du dépôt ;
-4. lance Locust (6 utilisateurs, 2 achats de 6 places chacun : 12 achats) ;
-5. arrête le serveur et affiche l'état final des données.
+2. pour chaque palier, y écrit les données de test : 6 clubs à 1000 points,
+   les compétitions à venir du palier, 18 compétitions passées, aucune
+   réservation ;
+3. lance le serveur Flask avec le dossier du palier comme dossier courant,
+   pour que les réservations écrivent dans ses JSON et pas dans ``data/`` du
+   dépôt ;
+4. lance Locust (6 utilisateurs connectés en même temps, qui réservent l'un
+   après l'autre, 2 achats de 6 places chacun : 12 achats) ;
+5. arrête le serveur et affiche l'état final des données ;
+6. après le dernier palier, affiche le tableau des temps moyens et écrit la
+   courbe de montée en charge (``scaling_report.html``).
 
-Le code de sortie est celui de Locust : 1 si une requête a échoué ou dépassé
-son seuil.
+Le code de sortie est le plus élevé de ceux de Locust : 1 si une requête a
+échoué ou dépassé son seuil.
 """
 import json
 import os
@@ -24,12 +33,14 @@ import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from scaling_report import format_table, read_stats, write_report
+
 CLUB_COUNT = 6
 CLUB_POINTS = 1000
-COMPETITION_COUNT = 20
-UPCOMING_COMPETITION_COUNT = 2
+UPCOMING_COMPETITION_COUNTS = (20, 60, 180)
+PAST_COMPETITION_COUNT = 18
 COMPETITION_PLACES = 1000
-USER_COUNT = 6
+USER_COUNT = 6  # valeur par défaut du cahier des charges (guide, 5c)
 MAX_RUN_TIME = "2m"  # filet de sécurité : le scénario s'arrête seul bien avant
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
@@ -52,18 +63,18 @@ def build_clubs() -> list[dict]:
     ]
 
 
-def build_competitions(now: datetime) -> list[dict]:
-    """Retourne les compétitions de test : les premières à venir, les autres passées.
+def build_competitions(now: datetime, upcoming_count: int) -> list[dict]:
+    """Retourne les compétitions de test : ``upcoming_count`` à venir, puis les passées.
 
     Les dates sont calculées à partir de ``now`` : une compétition à venir le
     reste, quel que soit le jour où le test est lancé.
     """
     competitions = []
-    for number in range(1, COMPETITION_COUNT + 1):
-        if number <= UPCOMING_COMPETITION_COUNT:
-            name, date = f"Upcoming Competition {number}", now + timedelta(days=30 * number)
+    for number in range(1, upcoming_count + PAST_COMPETITION_COUNT + 1):
+        if number <= upcoming_count:
+            name, date = f"Upcoming Competition {number}", now + timedelta(days=number)
         else:
-            name, date = f"Past Competition {number}", now - timedelta(days=30 * number)
+            name, date = f"Past Competition {number}", now - timedelta(days=number)
         competitions.append(
             {"name": name, "date": date.strftime(DATE_FORMAT), "numberOfPlaces": COMPETITION_PLACES}
         )
@@ -98,38 +109,36 @@ def print_final_state(data_dir: Path):
         print(f"  {club['name']} : {club['points']} points")
 
 
-def main() -> int:
-    """Prépare les données, lance serveur et Locust, puis nettoie."""
-    # 1. Dossier de travail horodaté, à la racine P11 (hors du dépôt git).
-    now = datetime.now()
-    run_dir = ROOT_DIR / f"load_test_{now:%Y-%m-%d_%H-%M-%S}"
-    data_dir = run_dir / "data"
+def run_step(step_dir: Path, upcoming_count: int) -> int:
+    """Joue le test avec ``upcoming_count`` compétitions à venir ; retourne le code de Locust."""
+    data_dir = step_dir / "data"
     data_dir.mkdir(parents=True)
-    print(f"Dossier du test : {run_dir}")
+    print(f"\n=== {upcoming_count} compétitions à venir ({step_dir}) ===")
 
-    # 2. Données de test : les services lisent et écrivent data/*.json,
-    #    relativement au dossier courant du serveur.
+    # Données de test : les services lisent et écrivent data/*.json,
+    # relativement au dossier courant du serveur.
     write_json(data_dir / "clubs.json", "clubs", build_clubs())
-    write_json(data_dir / "competitions.json", "competitions", build_competitions(now))
+    write_json(data_dir / "competitions.json", "competitions", build_competitions(datetime.now(), upcoming_count))
     write_json(data_dir / "bookings.json", "bookings", [])
 
-    # 3. Serveur Flask : le code vient du dépôt (--app), mais le dossier
-    #    courant est run_dir, donc les JSON lus et écrits sont ceux de la copie.
+    # Serveur Flask : le code vient du dépôt (--app), mais le dossier
+    # courant est step_dir, donc les JSON lus et écrits sont ceux de la copie.
     port = find_free_port()
     host = f"http://127.0.0.1:{port}"
-    server_log = (run_dir / "server.log").open("w", encoding="utf-8")
+    server_log = (step_dir / "server.log").open("w", encoding="utf-8")
     server = subprocess.Popen(
         [sys.executable, "-m", "flask", "--app", str(REPO_DIR / "server.py"), "run", "--port", str(port)],
-        cwd=run_dir,
+        cwd=step_dir,
         stdout=server_log,
         stderr=subprocess.STDOUT,
     )
     try:
         wait_for_server(host)
 
-        # 4. Locust sans interface : 6 utilisateurs démarrés d'un coup. Le
-        #    scénario s'arrête seul quand chaque utilisateur a fait ses achats.
-        #    Rapports : locust_report.html et locust_*.csv dans run_dir.
+        # Locust sans interface : 6 utilisateurs démarrés d'un coup, qui
+        # réservent à tour de rôle. Le scénario s'arrête seul quand chaque
+        # utilisateur a fait ses achats. Rapports : locust_report.html et
+        # locust_*.csv dans step_dir.
         locust = subprocess.run(
             [
                 sys.executable, "-m", "locust",
@@ -139,20 +148,40 @@ def main() -> int:
                 "--spawn-rate", str(USER_COUNT),
                 "--run-time", MAX_RUN_TIME,
                 "--headless",
-                "--html", str(run_dir / "locust_report.html"),
-                "--csv", str(run_dir / "locust"),
+                "--html", str(step_dir / "locust_report.html"),
+                "--csv", str(step_dir / "locust"),
             ],
             env={**os.environ, "LOAD_TEST_DATA_DIR": str(data_dir)},
         )
     finally:
-        # 5. Arrêt du serveur, même si Locust ou l'attente ont échoué.
+        # Arrêt du serveur, même si Locust ou l'attente ont échoué.
         server.terminate()
         server.wait()
         server_log.close()
 
     print_final_state(data_dir)
-    print(f"Rapport : {run_dir / 'locust_report.html'}")
     return locust.returncode
+
+
+def main() -> int:
+    """Joue un test par palier, puis affiche le tableau et écrit la courbe."""
+    # Dossier de travail horodaté, à la racine P11 (hors du dépôt git).
+    run_dir = ROOT_DIR / f"load_test_{datetime.now():%Y-%m-%d_%H-%M-%S}"
+    run_dir.mkdir()
+
+    return_codes = []
+    results = {}
+    for upcoming_count in UPCOMING_COMPETITION_COUNTS:
+        step_dir = run_dir / f"{upcoming_count}_competitions"
+        return_codes.append(run_step(step_dir, upcoming_count))
+        results[upcoming_count] = read_stats(step_dir / "locust_stats.csv")
+
+    print("\nTemps moyen de réponse (ms), par nombre de compétitions à venir :\n")
+    print(format_table(results))
+    report = run_dir / "scaling_report.html"
+    write_report(results, report)
+    print(f"\nCourbe de montée en charge : {report}")
+    return max(return_codes)
 
 
 if __name__ == "__main__":
