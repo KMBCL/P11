@@ -7,18 +7,16 @@ L'objectif est de rester le plus simple possible et d'itérer à partir des reto
 
 ## 2. Technologies
 
-* **Python 3.14** (testé avec 3.14.7). Les autres versions ne sont pas validées pour ce projet.
-* **[Flask](https://flask.palletsprojects.com/)** 3.1.x : micro-framework web. Contrairement à Django, on n'ajoute que ce dont on a besoin.
-* **[Pipenv](https://pipenv.pypa.io/)** : gestion de l'environnement virtuel et des dépendances.
-  `Pipfile` liste les dépendances directes, `Pipfile.lock` fige toutes les versions (dépendances transitives incluses)
-  pour une installation reproductible.
-
-Dépendances installées (voir `Pipfile.lock` pour la référence exacte) :
-Flask 3.1.3, Werkzeug 3.1.9, Jinja2 3.1.6, MarkupSafe 3.0.4, itsdangerous 2.2.0, click 8.5.1, blinker 1.9.0.
+* Python 3.14
+* Flask
+* Pipenv
+* pytest, pytest-cov, pytest-playwright
+* Locust
+* flake8, flake8-docstrings, flake8-html
 
 ## 3. Installation et lancement
 
-Les commandes sont données pour **PowerShell (Windows)**, avec l'équivalent Linux/macOS quand il diffère.
+Les commandes sont données pour **PowerShell (Windows)**.
 Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 
 ### Méthode recommandée : Pipenv
@@ -37,20 +35,12 @@ Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 
    (`--dev` installe aussi les outils de test, dont pytest. Sans `--dev`, seules les dépendances de l'application sont installées.)
 
-   Si Python 3.14 n'est pas le Python par défaut : `python -m pipenv --python 3.14 sync --dev`
-   (sous Windows, `py -3.14 -m pipenv sync --dev`).
+   Si Python 3.14 n'est pas le Python par défaut : `python -m pipenv --python 3.14 sync --dev`.
 
 3. Indiquer à Flask le fichier de l'application, puis lancer le serveur :
 
-   PowerShell :
    ```
    $env:FLASK_APP = "server.py"
-   python -m pipenv run flask run
-   ```
-
-   Linux / macOS :
-   ```
-   export FLASK_APP=server.py
    python -m pipenv run flask run
    ```
 
@@ -63,10 +53,10 @@ Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 ### Alternative sans pipenv : venv + pip
 
 ```
-py -3.14 -m venv .venv          # Linux/macOS : python3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1    # Linux/macOS : source .venv/bin/activate
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt   # ou requirements.txt seul, sans les outils de test
-$env:FLASK_APP = "server.py"    # Linux/macOS : export FLASK_APP=server.py
+$env:FLASK_APP = "server.py"
 python -m flask run
 ```
 
@@ -116,6 +106,19 @@ Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou 
   `live_server`. Après l'installation des dépendances de dev, installer le navigateur une fois :
   `python -m playwright install chromium`. Voir le navigateur pendant les tests : `pytest tests/functional --headed`.
 
+### Tests de performance : Locust
+
+Le test de charge de `tests/performance/` se lance à part (pytest ne l'exécute pas), depuis le dossier du projet :
+
+* avec pipenv : `python -m pipenv run python tests/performance/run_load_test.py`
+* dans un venv activé : `python tests/performance/run_load_test.py`
+
+Le script démarre lui-même le serveur Flask sur des données de test : les fichiers de `data/` ne sont pas modifiés.
+6 utilisateurs connectés en même temps réservent l'un après l'autre, avec 20, 60 puis 180 compétitions à venir.
+Les seuils vérifiés sont ceux des spécifications : chargement d'une page en moins de 5 s, mise à jour des points
+en moins de 2 s. Les résultats sont écrits dans un dossier `load_test_<date>`, créé à côté du dossier du projet :
+un rapport Locust par palier (`locust_report.html`) et la courbe de montée en charge (`scaling_report.html`).
+
 ### Couverture de tests : pytest-cov
 
 La couverture (instructions et branches) du serveur et des services se mesure avec
@@ -134,5 +137,3 @@ Les fichiers qui ne sont pas les nôtres (venvs, migrations, sorties d'outils) s
 * Rapport dans le terminal : `python -m pipenv run flake8`
 * Rapport HTML (plugin `flake8-html`) : `python -m pipenv run flake8 --format=html`,
   puis ouvrir `flake8_report/index.html` (dossier ignoré par git).
-
-Il faut aussi mesurer la couverture avec le module [coverage](https://coverage.readthedocs.io/) (pas encore installé).
