@@ -16,7 +16,7 @@ L'objectif est de rester le plus simple possible et d'itérer à partir des reto
 
 ## 3. Installation et lancement
 
-Les commandes sont données pour **PowerShell (Windows)**, avec l'équivalent Linux/macOS quand il diffère.
+Les commandes sont données pour **PowerShell (Windows)**.
 Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 
 ### Méthode recommandée : Pipenv
@@ -35,20 +35,12 @@ Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 
    (`--dev` installe aussi les outils de test, dont pytest. Sans `--dev`, seules les dépendances de l'application sont installées.)
 
-   Si Python 3.14 n'est pas le Python par défaut : `python -m pipenv --python 3.14 sync --dev`
-   (sous Windows, `py -3.14 -m pipenv sync --dev`).
+   Si Python 3.14 n'est pas le Python par défaut : `python -m pipenv --python 3.14 sync --dev`.
 
 3. Indiquer à Flask le fichier de l'application, puis lancer le serveur :
 
-   PowerShell :
    ```
    $env:FLASK_APP = "server.py"
-   python -m pipenv run flask run
-   ```
-
-   Linux / macOS :
-   ```
-   export FLASK_APP=server.py
    python -m pipenv run flask run
    ```
 
@@ -61,10 +53,10 @@ Toutes se lancent depuis le dossier du projet (celui qui contient `server.py`).
 ### Alternative sans pipenv : venv + pip
 
 ```
-py -3.14 -m venv .venv          # Linux/macOS : python3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1    # Linux/macOS : source .venv/bin/activate
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements-dev.txt   # ou requirements.txt seul, sans les outils de test
-$env:FLASK_APP = "server.py"    # Linux/macOS : export FLASK_APP=server.py
+$env:FLASK_APP = "server.py"
 python -m flask run
 ```
 
@@ -104,6 +96,16 @@ relativement au dossier de lancement (lancer le serveur depuis la racine du proj
 
 ## 5. Tests
 
+Le framework de tests est [pytest](https://docs.pytest.org/) (installé avec `--dev` / `requirements-dev.txt`).
+Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou `python -m pytest` dans un venv activé).
+
+* `tests/unit/` : une fonction isolée, sans `server.py`.
+* `tests/integration/` : la vraie application, via le client de test Flask.
+* `tests/functional/` : parcours utilisateur de bout en bout, dans un vrai navigateur piloté par
+  [Playwright](https://playwright.dev/python/) (`pytest-playwright`), sur un vrai serveur lancé par la fixture
+  `live_server`. Après l'installation des dépendances de dev, installer le navigateur une fois :
+  `python -m playwright install chromium`. Voir le navigateur pendant les tests : `pytest tests/functional --headed`.
+
 ### Tests de performance : Locust
 
 Le test de charge de `tests/performance/` se lance à part (pytest ne l'exécute pas), depuis le dossier du projet :
@@ -116,16 +118,6 @@ Le script démarre lui-même le serveur Flask sur des données de test : les fic
 Les seuils vérifiés sont ceux des spécifications : chargement d'une page en moins de 5 s, mise à jour des points
 en moins de 2 s. Les résultats sont écrits dans un dossier `load_test_<date>`, créé à côté du dossier du projet :
 un rapport Locust par palier (`locust_report.html`) et la courbe de montée en charge (`scaling_report.html`).
-
-Le framework de tests est [pytest](https://docs.pytest.org/) (installé avec `--dev` / `requirements-dev.txt`).
-Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou `python -m pytest` dans un venv activé).
-
-* `tests/unit/` : une fonction isolée, sans `server.py`.
-* `tests/integration/` : la vraie application, via le client de test Flask.
-* `tests/functional/` : parcours utilisateur de bout en bout, dans un vrai navigateur piloté par
-  [Playwright](https://playwright.dev/python/) (`pytest-playwright`), sur un vrai serveur lancé par la fixture
-  `live_server`. Après l'installation des dépendances de dev, installer le navigateur une fois :
-  `python -m playwright install chromium`. Voir le navigateur pendant les tests : `pytest tests/functional --headed`.
 
 ### Couverture de tests : pytest-cov
 
