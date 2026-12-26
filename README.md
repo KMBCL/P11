@@ -7,14 +7,12 @@ L'objectif est de rester le plus simple possible et d'itérer à partir des reto
 
 ## 2. Technologies
 
-* **Python 3.14** (testé avec 3.14.7). Les autres versions ne sont pas validées pour ce projet.
-* **[Flask](https://flask.palletsprojects.com/)** 3.1.x : micro-framework web. Contrairement à Django, on n'ajoute que ce dont on a besoin.
-* **[Pipenv](https://pipenv.pypa.io/)** : gestion de l'environnement virtuel et des dépendances.
-  `Pipfile` liste les dépendances directes, `Pipfile.lock` fige toutes les versions (dépendances transitives incluses)
-  pour une installation reproductible.
-
-Dépendances installées (voir `Pipfile.lock` pour la référence exacte) :
-Flask 3.1.3, Werkzeug 3.1.9, Jinja2 3.1.6, MarkupSafe 3.0.4, itsdangerous 2.2.0, click 8.5.1, blinker 1.9.0.
+* Python 3.14
+* Flask
+* Pipenv
+* pytest, pytest-cov, pytest-playwright
+* Locust
+* flake8, flake8-docstrings, flake8-html
 
 ## 3. Installation et lancement
 
