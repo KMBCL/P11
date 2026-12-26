@@ -147,5 +147,3 @@ Les fichiers qui ne sont pas les nôtres (venvs, migrations, sorties d'outils) s
 * Rapport dans le terminal : `python -m pipenv run flake8`
 * Rapport HTML (plugin `flake8-html`) : `python -m pipenv run flake8 --format=html`,
   puis ouvrir `flake8_report/index.html` (dossier ignoré par git).
-
-Il faut aussi mesurer la couverture avec le module [coverage](https://coverage.readthedocs.io/) (pas encore installé).
