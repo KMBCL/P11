@@ -106,6 +106,19 @@ relativement au dossier de lancement (lancer le serveur depuis la racine du proj
 
 ## 5. Tests
 
+### Tests de performance : Locust
+
+Le test de charge de `tests/performance/` se lance à part (pytest ne l'exécute pas), depuis le dossier du projet :
+
+* avec pipenv : `python -m pipenv run python tests/performance/run_load_test.py`
+* dans un venv activé : `python tests/performance/run_load_test.py`
+
+Le script démarre lui-même le serveur Flask sur des données de test : les fichiers de `data/` ne sont pas modifiés.
+6 utilisateurs connectés en même temps réservent l'un après l'autre, avec 20, 60 puis 180 compétitions à venir.
+Les seuils vérifiés sont ceux des spécifications : chargement d'une page en moins de 5 s, mise à jour des points
+en moins de 2 s. Les résultats sont écrits dans un dossier `load_test_<date>`, créé à côté du dossier du projet :
+un rapport Locust par palier (`locust_report.html`) et la courbe de montée en charge (`scaling_report.html`).
+
 Le framework de tests est [pytest](https://docs.pytest.org/) (installé avec `--dev` / `requirements-dev.txt`).
 Lancer la suite depuis le dossier du projet : `python -m pipenv run pytest` (ou `python -m pytest` dans un venv activé).
 
